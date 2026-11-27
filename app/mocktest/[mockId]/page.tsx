@@ -1,5 +1,6 @@
 import MockTestInterface from '../MockTestInterface'
 import { createClient } from '@/lib/supabase/server'
+import { secondsLeft } from '@/lib/timing'
 import { notFound, redirect } from 'next/navigation'
 
 export default async function MockExamPage({ 
@@ -47,6 +48,9 @@ export default async function MockExamPage({
       mock_test_questions!inner(mock_test_id)
     `)
     .eq('mock_test_questions.mock_test_id', mockId)
+    // A fixed order, so question numbers stay the same after a refresh
+    .order('order_index')
+    .order('id')
 
   if (qError) {
     console.error("Questions fetch error:", qError)
@@ -64,22 +68,25 @@ export default async function MockExamPage({
     marks: 4 // Default marks
   })) || []
 
-  // 5. Start an attempt. The database allows one open attempt per test, so a
-  // duplicate error (23505) means it already exists, even if two page loads race
-  const { error: attemptError } = await supabase
+  // 5. Resume a running attempt. A new one starts only when the student clicks begin
+  const { data: attempt } = await supabase
     .from('exam_attempts')
-    .insert({ user_id: user.id, mock_test_id: mockId })
+    .select('started_at, duration_minutes, answers')
+    .eq('user_id', user.id)
+    .eq('mock_test_id', mockId)
+    .eq('status', 'in_progress')
+    .maybeSingle()
 
-  if (attemptError && attemptError.code !== '23505') {
-    console.error("Attempt creation failed:", attemptError)
-    return redirect('/dashboard/exams')
-  }
+  const resume = attempt
+    ? { secondsLeft: secondsLeft(attempt.started_at, attempt.duration_minutes), answers: attempt.answers }
+    : null
   
   return (
     <MockTestInterface 
       exam={mockTest} 
       questions={questions} 
       mockId={mockId} 
+      resume={resume}
       user={userData} 
     />
   )

@@ -23,6 +23,9 @@ export default function LoginPage() {
     // Optional: Show a loading toast
     const toastId = toast.loading('Signing in...')
     
+    // The server accepts only paths inside this site
+    formData.set('redirectTo', new URLSearchParams(window.location.search).get('next') ?? '')
+
     const result = await login(formData)
     
     if (result && 'error' in result) {

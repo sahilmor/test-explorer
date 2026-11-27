@@ -4,6 +4,30 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-27: Phase 3, trust fixes
+
+### Added
+| File | Purpose |
+|---|---|
+| `lib/timing.ts`, `lib/timing.test.ts` | Time left, time taken and deadline (30 seconds grace) |
+| `supabase/migrations/20261128000000_attempt_deadline.sql` | Database ignores answer saves after the deadline |
+| `app/auth/callback/route.ts` | Opens the password reset link with a one-time token |
+| `supabase/templates/recovery.html` | Reset email. A hosted project needs this template and its site URL set too |
+
+### Changed
+| File | Change |
+|---|---|
+| `app/mocktest/actions.ts` | New start and save actions. Late submissions are scored from answers saved in time |
+| `app/mocktest/[mockId]/page.tsx` | No longer starts the clock on page load; resumes a running attempt; fixed question order |
+| `app/mocktest/MockTestInterface.tsx` | Clock starts at "I am ready to begin"; answers save on every change with retry and a warning; timeout submits current answers and retries; hooks moved above the empty state |
+| `app/auth/actions.ts`, `supabase/config.toml` | Reset email uses the new template; site URL is `http://localhost:3000` |
+| `app/update-password` access, `middleware.ts`, `lib/routes.ts` | Password page now needs a signed-in user (it used to redirect them away) |
+| `app/forgot-password/page.tsx` | Explains an invalid or expired link |
+| `app/login/page.tsx` | Returns to the requested page after login |
+| `scripts/check-access.mjs`, `lib/routes.test.ts` | Checks for the deadline rule and new URLs |
+
+Kept by decision: the result page "Topper (Avg)" table and PASS/FAIL line.
+
 ## 2026-11-27: Phase 2, one test flow
 
 New URLs: `/mocktest/[mockId]`, `/mocktest/attempt/[attemptId]/result`, `/mocktest/attempt/[attemptId]/review`.

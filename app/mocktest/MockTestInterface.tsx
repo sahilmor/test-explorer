@@ -1,9 +1,9 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Info, Loader2 } from 'lucide-react' 
-import { submitMockTestAction } from './actions'
+import { saveAnswersAction, startMockAction, submitMockTestAction } from './actions'
 import { InstructionStage } from '@/components/exam/stages/InstructionStage'
 import { ConsentStage } from '@/components/exam/stages/ConsentStage'
 import { ResultReportModal } from '@/components/exam/modals/ResultReportModal'
@@ -16,52 +16,79 @@ interface MockInterfaceProps {
   questions: Question[]
   mockId: string
   user: any
+  resume: { secondsLeft: number; answers: Record<string, string> } | null
 }
 
+const RETRY_MS = 5000
+const answeredStatus = (answers: Record<string, string>) =>
+  Object.fromEntries(Object.keys(answers).map(id => [id, 'answered']))
+
 export default function MockTestInterface({ 
-  exam, questions, mockId, user
+  exam, questions, mockId, user, resume
 }: MockInterfaceProps) {
   const router = useRouter()
-  const [stage, setStage] = useState<'instructions' | 'consent' | 'test' | 'report'>('instructions')
-  const [timeLeft, setTimeLeft] = useState((exam?.duration_minutes || 180) * 60)
+  const [stage, setStage] = useState<'instructions' | 'consent' | 'test' | 'report'>(resume ? 'test' : 'instructions')
+  const [timeLeft, setTimeLeft] = useState(resume?.secondsLeft ?? exam.duration_minutes * 60)
   const [currentQIndex, setCurrentQIndex] = useState(0)
-  const [answers, setAnswers] = useState<Record<string, string>>({}) 
-  const [questionStatus, setQuestionStatus] = useState<Record<string, string>>({}) 
+  const [answers, setAnswers] = useState<Record<string, string>>(resume?.answers ?? {}) 
+  const [questionStatus, setQuestionStatus] = useState<Record<string, string>>(() => answeredStatus(resume?.answers ?? {})) 
+  const [unsaved, setUnsaved] = useState(false)
+  const [saveRetry, setSaveRetry] = useState(0)
+  const [submitRetry, setSubmitRetry] = useState(0)
+  const lastSent = useRef(JSON.stringify(resume?.answers ?? {}))
   const [reportData, setReportData] = useState<any>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const [reviewUrl, setReviewUrl] = useState<string | undefined>(undefined)
 
-  // -- Empty State --
-  if (!questions || questions.length === 0) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100 font-sans">
-        <div className="bg-white p-8 rounded shadow-md text-center max-w-md">
-          <div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Info className="w-8 h-8" />
-          </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">No Questions Found</h2>
-          <button onClick={() => router.back()} className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 font-bold">Go Back</button>
-        </div>
-      </div>
-    )
-  }
-
-  // -- Timer --
+  // -- Timer: counts down to a fixed deadline, so background tabs do not drift --
   useEffect(() => {
     if (stage !== 'test') return
+    const deadline = Date.now() + timeLeft * 1000
     const timer = setInterval(() => {
-      setTimeLeft(prev => {
-        if (prev <= 1) {
-          clearInterval(timer)
-          handleSubmit()
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
+      setTimeLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)))
+    }, 500)
     return () => clearInterval(timer)
   }, [stage])
+
+  // Runs in a fresh render, so it submits the current answers
+  useEffect(() => {
+    if (stage === 'test' && timeLeft === 0) handleSubmit()
+  }, [stage, timeLeft, submitRetry])
+
+  // -- Save every change, and retry while saving fails --
+  useEffect(() => {
+    if (stage !== 'test') return
+    const snapshot = JSON.stringify(answers)
+    if (snapshot === lastSent.current) return
+    lastSent.current = snapshot
+
+    const failed = () => {
+      lastSent.current = ''
+      setUnsaved(true)
+      setTimeout(() => setSaveRetry(n => n + 1), RETRY_MS)
+    }
+    saveAnswersAction(mockId, answers)
+      .then(({ saved }) => saved ? setUnsaved(false) : failed())
+      .catch(failed)
+  }, [stage, answers, saveRetry])
+
+  const handleStart = async () => {
+    try {
+      const started = await startMockAction(mockId)
+      if ('error' in started) {
+        toast.error(started.error)
+        return
+      }
+      lastSent.current = JSON.stringify(started.answers)
+      setAnswers(started.answers)
+      setQuestionStatus(answeredStatus(started.answers))
+      setTimeLeft(started.secondsLeft)
+      setStage('test')
+    } catch {
+      toast.error('Could not start the test. Check your connection.')
+    }
+  }
 
   // -- Handlers --
   const handleAnswer = (qId: string, optId: string) => {
@@ -95,9 +122,10 @@ export default function MockTestInterface({
     try {
       const result = await submitMockTestAction(mockId, answers)
       
-      if (result && 'error' in result) {
+      if ('error' in result) {
         toast.error(result.error)
-        setIsSubmitting(false)
+        if (result.finished) router.push('/dashboard/exams')
+        else if (timeLeft === 0) setTimeout(() => setSubmitRetry(n => n + 1), RETRY_MS)
         return
       }
 
@@ -123,9 +151,25 @@ export default function MockTestInterface({
     } catch (error) {
       console.error("Submission failed", error)
       toast.error("Failed to submit exam.")
+      if (timeLeft === 0) setTimeout(() => setSubmitRetry(n => n + 1), RETRY_MS)
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  // -- Empty State --
+  if (!questions || questions.length === 0) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100 font-sans">
+        <div className="bg-white p-8 rounded shadow-md text-center max-w-md">
+          <div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Info className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">No Questions Found</h2>
+          <button onClick={() => router.back()} className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 font-bold">Go Back</button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -139,6 +183,12 @@ export default function MockTestInterface({
         </div>
       )}
 
+      {stage === 'test' && unsaved && (
+        <p role="status" className="fixed bottom-2 left-1/2 z-[150] -translate-x-1/2 rounded bg-red-700 px-4 py-2 text-sm font-bold text-white">
+          Your latest answers are not saved yet. Retrying. Check your connection.
+        </p>
+      )}
+
       {stage === 'instructions' && (
         <InstructionStage onNext={() => setStage('consent')} user={user} />
       )}
@@ -148,7 +198,7 @@ export default function MockTestInterface({
           exam={exam} 
           user={user} 
           onPrev={() => setStage('instructions')} 
-          onStart={() => setStage('test')} 
+          onStart={handleStart} 
         />
       )}
 

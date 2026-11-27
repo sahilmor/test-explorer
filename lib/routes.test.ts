@@ -4,8 +4,8 @@ import assert from 'node:assert/strict'
 import { routeAccess } from './routes.ts'
 
 test('only MVP URLs are served', () => {
-  for (const p of ['/', '/login', '/categories/1', '/courses/1', '/mocktest/1']) assert.equal(routeAccess(p), 'public', p)
-  for (const p of ['/profile', '/dashboard/exams', '/dashboard/admin', '/dashboard/admin/subjects/1/edit',
+  for (const p of ['/', '/login', '/auth/callback', '/categories/1', '/courses/1', '/mocktest/1']) assert.equal(routeAccess(p), 'public', p)
+  for (const p of ['/profile', '/update-password', '/dashboard/exams', '/dashboard/admin', '/dashboard/admin/subjects/1/edit',
     '/mocktest/attempt/3/result', '/mocktest/attempt/3/review']) {
     assert.equal(routeAccess(p), 'signed-in', p)
   }

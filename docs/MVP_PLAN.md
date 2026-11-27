@@ -103,6 +103,12 @@ Allowed URLs live in `lib/routes.ts`; all others return 404. Build, types and te
 
 One flow on the target routes. In a browser: new signup, mock, submit, result, review, history and retake page worked. Another student gets 404 on that result and review. Section 1 and 4 file paths above describe the code before this phase; see `docs/CHANGELOG.md`.
 
+### Phase 3 status (2026-11-27): done
+
+All blockers in section 4 are fixed. Browser checks: login returns to the requested page, refresh kept answers and time, timeout submitted all answers (12/12), password reset worked and the link worked once. Not tested: offline save retry. Known limits: "marked for review" and current question are not restored after refresh. An email scanner that opens links could use up a reset link.
+
+The user chose to keep the "Topper (Avg)" table and PASS/FAIL line for competitive exams.
+
 ## 6. Design and copy rules (apply to all work)
 
 | Never use | In practice |

@@ -4,6 +4,52 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getKeyedQuestions } from '@/lib/db/answer-keys'
 import { scoreAnswers } from '@/lib/scoring'
+import { isTooLate, secondsLeft, timeTakenSeconds } from '@/lib/timing'
+
+// Starts the clock, or returns the attempt that is already running
+export async function startMockAction(mockId: string) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Unauthorized' }
+
+  // One open attempt per test is allowed, so a duplicate (23505) means it already exists
+  const { error } = await supabase.from('exam_attempts').insert({ user_id: user.id, mock_test_id: mockId })
+  if (error && error.code !== '23505') {
+    console.error('Attempt creation failed:', error)
+    return { error: 'Could not start the test.' }
+  }
+
+  const { data: attempt } = await supabase
+    .from('exam_attempts')
+    .select('started_at, duration_minutes, answers')
+    .eq('user_id', user.id)
+    .eq('mock_test_id', mockId)
+    .eq('status', 'in_progress')
+    .single()
+  if (!attempt) return { error: 'Could not start the test.' }
+
+  return {
+    secondsLeft: secondsLeft(attempt.started_at, attempt.duration_minutes),
+    answers: attempt.answers as Record<string, string>,
+  }
+}
+
+// The database refuses saves after the deadline, so 0 rows means it was not stored
+export async function saveAnswersAction(mockId: string, answers: Record<string, string>) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { saved: false }
+
+  const { data, error } = await supabase
+    .from('exam_attempts')
+    .update({ answers })
+    .eq('user_id', user.id)
+    .eq('mock_test_id', mockId)
+    .eq('status', 'in_progress')
+    .select('id')
+
+  return { saved: !error && data.length === 1 }
+}
 
 export async function submitMockTestAction(
   mockId: string,
@@ -16,12 +62,17 @@ export async function submitMockTestAction(
   // Only a started, unfinished attempt owned by this user can be submitted
   const { data: attempt } = await supabase
     .from('exam_attempts')
-    .select('id, started_at, duration_minutes')
+    .select('id, started_at, duration_minutes, answers')
     .eq('user_id', user.id)
     .eq('mock_test_id', mockId)
     .eq('status', 'in_progress')
     .maybeSingle()
-  if (!attempt) return { error: 'Attempt not found or already submitted.' }
+  if (!attempt) return { error: 'Attempt not found or already submitted.', finished: true }
+
+  // After the deadline only the answers saved in time count
+  const finalAnswers = isTooLate(attempt.started_at, attempt.duration_minutes)
+    ? (attempt.answers as Record<string, string>)
+    : answers
 
   const { data: mock } = await supabase
     .from('mock_tests')
@@ -30,15 +81,14 @@ export async function submitMockTestAction(
     .single()
   if (!mock) return { error: 'Failed to load marking scheme.' }
 
-  const result = scoreAnswers(await getKeyedQuestions(mockId), answers, {
+  const result = scoreAnswers(await getKeyedQuestions(mockId), finalAnswers, {
     correct: Number(mock.marks_correct),
     incorrect: Number(mock.marks_incorrect),
     unattempted: Number(mock.marks_unattempted),
   })
 
   // Time comes from the server clock, capped at the test duration
-  const elapsed = Math.round((Date.now() - new Date(attempt.started_at).getTime()) / 1000)
-  const timeTaken = Math.min(elapsed, attempt.duration_minutes * 60)
+  const timeTaken = timeTakenSeconds(attempt.started_at, attempt.duration_minutes)
 
   const { data: prediction } = await supabase
     .from('exam_rank_predictions')
@@ -54,7 +104,7 @@ export async function submitMockTestAction(
     .from('exam_attempts')
     .update({
       status: 'completed',
-      answers,
+      answers: finalAnswers,
       score: result.score,
       total_marks: result.totalMarks,
       percentage: result.totalMarks > 0 ? (result.score / result.totalMarks) * 100 : 0,

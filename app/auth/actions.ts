@@ -115,11 +115,8 @@ export async function signout() {
 export async function forgotPassword(formData: FormData) {
   const supabase = await createClient()
   const email = formData.get('email') as string
-  const callbackUrl = `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/auth/callback?next=/update-password`
-
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: callbackUrl,
-  })
+  // The link in the email comes from supabase/templates/recovery.html
+  const { error } = await supabase.auth.resetPasswordForEmail(email)
 
   if (error) {
     return { error: error.message }

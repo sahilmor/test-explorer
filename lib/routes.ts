@@ -3,13 +3,13 @@ const ID = '[^/]+'
 
 const PUBLIC = [
   '/', '/about', '/contact', '/privacy', '/terms', '/cookie-policy',
-  '/login', '/signup', '/forgot-password', '/update-password',
+  '/login', '/signup', '/forgot-password', '/auth/callback',
   // These pages send logged-out visitors to login themselves
   '/categories', `/categories/${ID}`, '/courses', `/courses/${ID}`, `/mocktest/(?!attempt$)${ID}`,
 ]
 
 const SIGNED_IN = [
-  '/profile', '/complete-profile',
+  '/profile', '/complete-profile', '/update-password',
   `/mocktest/attempt/${ID}/(result|review)`,
   '/dashboard', '/dashboard/exams', '/dashboard/admin',
   ...['manage-content', `subjects/${ID}/edit`, 'question-uploads', 'blueprints', 'mocktest', 'rank-prediction', 'messages']

@@ -7,7 +7,7 @@ export const config = {
   matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
 }
 
-const AUTH_ROUTES = ['/login', '/signup', '/forgot-password', '/update-password']
+const AUTH_ROUTES = ['/login', '/signup', '/forgot-password']
 
 export async function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname

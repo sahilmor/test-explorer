@@ -2,12 +2,18 @@
 
 import Link from 'next/link'
 import { forgotPassword } from '@/app/auth/actions'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2, ArrowLeft, Mail, CheckCircle2 } from 'lucide-react'
 
 export default function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('error') === 'expired') {
+      setMessage({ type: 'error', text: 'That reset link is invalid or has expired. Request a new one.' })
+    }
+  }, [])
 
   const handleSubmit = async (formData: FormData) => {
     setLoading(true)

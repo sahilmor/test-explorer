@@ -76,6 +76,13 @@ try {
   const key = [keyed[0].question.key].flat()[0]
   assert.equal(key.correct_option_id, right.id)
 
+  // After the deadline (plus grace) saves are ignored; just inside it they work
+  const startedSecondsAgo = (s) => service.from('exam_attempts').update({ started_at: new Date(Date.now() - s * 1000).toISOString() }).eq('id', attempt.id)
+  for (const [age, expected] of [[30 * 60 + 15, 1], [30 * 60 + 60, 0]]) {
+    ok(await startedSecondsAgo(age))
+    assert.equal(ok(await a.client.from('exam_attempts').update({ answers: { [question.id]: right.id } }).eq('id', attempt.id).select('id')).length, expected, `save ${age}s after start`)
+  }
+
   // After completion the student cannot change answers
   ok(await service.from('exam_attempts').update({ status: 'completed', score: 4 }).eq('id', attempt.id))
   await a.client.from('exam_attempts').update({ answers: {} }).eq('id', attempt.id)
