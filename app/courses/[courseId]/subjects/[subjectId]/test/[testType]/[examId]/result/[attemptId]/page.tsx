@@ -1,4 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
+import { notFound, redirect } from 'next/navigation'
+import { getKeyedQuestions } from '@/lib/db/answer-keys'
+import { scoreAnswers } from '@/lib/scoring'
 import Link from 'next/link'
 import { 
   Trophy, 
@@ -23,89 +26,32 @@ export default async function ResultPage({
 
   const closeLink = returnTo ? decodeURIComponent(returnTo as string) : `/courses/${courseId}/subjects/${subjectId}`
 
-  // 1. Fetch Attempt Data
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return redirect('/login')
+
   const { data: attempt } = await supabase
     .from('exam_attempts')
-    .select('*')
+    .select('*, mock_tests(title, marks_correct, marks_incorrect, marks_unattempted)')
     .eq('id', attemptId)
-    .single()
+    .eq('user_id', user.id)
+    .eq('status', 'completed')
+    .maybeSingle()
 
-  if (!attempt) return <div>Result not found</div>
+  if (!attempt || attempt.mock_test_id !== examId) return notFound()
 
-  // 2. Determine Tables & FK
-  const examTable = testType === 'practice' ? 'practice_tests' : 'exams' // or 'mock_tests' if separate
-  // Note: Adjust 'exams' to 'mock_tests' if your DB separates them completely
-  const actualTable = (testType === 'mock') ? 'mock_tests' : (testType === 'practice' ? 'practice_tests' : 'exams')
-  
-  const questionFK = testType === 'practice' ? 'practice_test_id' : (testType === 'mock' ? 'mock_test_id' : 'exam_id')
-
-  // 3. Fetch Exam Settings (Title & Marking Scheme)
-  // We try to fetch marking columns. If they don't exist (e.g. practice), we fallback.
-  const { data: examData } = await supabase
-    .from(actualTable)
-    .select('title, marks_correct, marks_incorrect, marks_unattempted')
-    .eq('id', examId)
-    .single()
-    
-  
-  const examTitle = examData?.title || 'Test Result'
-
-  // -- DEFINE MARKING SCHEME --
-  // Default: Correct = 4, Incorrect = -1, Unattempted = 0
-  const MARK_CORRECT = examData?.marks_correct
-  const MARK_INCORRECT = examData?.marks_incorrect
-  const MARK_UNATTEMPTED = examData?.marks_unattempted ?? 0
-
-  // 4. Fetch Questions
-  // For Mock tests, we might need to query the join table 'mock_test_questions'
-  let questions = []
-
-  if (testType === 'mock') {
-     const { data: mockQ } = await supabase
-      .from('mock_test_questions')
-      .select('question:questions(id, options:question_options(id, is_correct))')
-      .eq('mock_test_id', examId)
-     
-     // @ts-ignore
-     questions = mockQ?.map(item => item.question).filter(Boolean) || []
-  } else {
-     const { data: stdQ } = await supabase
-      .from('questions')
-      .select('id, options:question_options(id, is_correct)')
-      .eq(questionFK, examId)
-     
-     questions = stdQ || []
-  }
-
-  // 5. Calculate Detailed Stats based on Marking Scheme
-  const totalQuestions = questions.length
-  const userAnswers = attempt.answers || {}
-  
-  let correctCount = 0
-  let incorrectCount = 0
-  let skippedCount = 0
-  let calculatedScore = 0
-
-  questions.forEach((q: any) => {
-    const selectedOptionId = userAnswers[q.id]
-    // @ts-ignore
-    const correctOption = q.options.find((o: any) => o.is_correct)
-
-    if (!selectedOptionId) {
-      skippedCount++
-      calculatedScore += MARK_UNATTEMPTED
-    } else if (correctOption && selectedOptionId === correctOption.id) {
-      correctCount++
-      calculatedScore += MARK_CORRECT
-    } else {
-      incorrectCount++
-      calculatedScore += MARK_INCORRECT
-    }
+  const mock = attempt.mock_tests as any
+  const examTitle = mock?.title || 'Test Result'
+  const questions = await getKeyedQuestions(attempt.mock_test_id)
+  const { correct: correctCount, incorrect: incorrectCount, unattempted: skippedCount } = scoreAnswers(questions, attempt.answers || {}, {
+    correct: Number(mock.marks_correct),
+    incorrect: Number(mock.marks_incorrect),
+    unattempted: Number(mock.marks_unattempted),
   })
 
-  // Final Calculations
-  const totalMaxMarks = totalQuestions * MARK_CORRECT
-  const finalScore = calculatedScore // Use our fresh calculation to be safe
+  // The saved score is the record; counts above are only for the breakdown
+  const totalQuestions = questions.length
+  const totalMaxMarks = Number(attempt.total_marks)
+  const finalScore = Number(attempt.score)
   const percentage = totalMaxMarks > 0 ? ((finalScore / totalMaxMarks) * 100).toFixed(1) : "0.0"
 
   // Chart Logic
@@ -206,7 +152,7 @@ export default async function ResultPage({
           {/* Footer Actions */}
           <div className="flex justify-center gap-4">
             <Link 
-               href={`/courses/${courseId}/subjects/${subjectId}/test/${testType}/${examId}`} 
+               href={`/mocktest/exam/${examId}`} 
                className="px-8 py-3 bg-[#448AFF] text-white font-bold rounded-xl shadow-lg hover:bg-blue-600 transition-all flex items-center gap-2"
             >
               <RotateCcw className="w-4 h-4" /> Retake Test

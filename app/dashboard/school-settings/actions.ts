@@ -9,7 +9,7 @@ export async function updateSchoolSettingsAction(formData: FormData) {
   const requestedOrganizationId = formData.get('organizationId')
   const organizationId = profile.role === 'super_admin'
     ? String(requestedOrganizationId ?? '')
-    : profile.organization_id
+    : null // school accounts are not part of the MVP
 
   if (!organizationId) return { success: false, error: 'No school is associated with this account.' }
 

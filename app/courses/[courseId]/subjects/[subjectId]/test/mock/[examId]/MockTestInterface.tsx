@@ -94,10 +94,8 @@ export default function MockTestInterface({
     if (isSubmitting) return
     setIsSubmitting(true)
 
-    const timeTaken = ((exam.duration_minutes || 180) * 60) - timeLeft
-    
     try {
-      const result = await submitExamAction(examId, courseId, subjectId, answers, timeTaken, 'mock')
+      const result = await submitExamAction(examId, courseId, subjectId, answers)
       
       if (result && 'error' in result) {
         toast.error(result.error)
@@ -123,7 +121,7 @@ export default function MockTestInterface({
         correctCount: result.correct ?? 0,
         incorrectCount: result.incorrect ?? 0,
         unattemptedCount: result.unattempted ?? 0,
-        timeTaken: timeTaken,
+        timeTaken: result.timeTaken,
         // ✅ NEW: Capture Rank Data from Action
         predictedRank: result.predictedRank,
         predictedPercentile: result.predictedPercentile

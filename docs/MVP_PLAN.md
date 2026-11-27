@@ -77,6 +77,24 @@ Do not move or delete any database tables for the MVP.
 | 4. Content and design | Apply section 6 to all kept screens; one exam, 3 full mocks, rank data; mobile, loading and error states | The whole loop works on a phone |
 | 5. Pilot | 10–20 students; count started, finished, returned | Results decide what is built next |
 
+### Phase 0 status (2026-11-27): done
+
+| Item | Result |
+|---|---|
+| Git | Baseline commit `82cb16e` on `main`. Database work is in the following commit |
+| Build, types | Pass. Lint had 298 errors at baseline and was not rerun |
+| Database | New local Supabase from `supabase/migrations/`. The old project is not used. No online project yet |
+| Checks | `node --test lib/scoring.test.ts` and `node --env-file=.env.local scripts/check-access.mjs` pass |
+| Local flow | With the seeded student: log in, take a mock, submit, result, review, history all worked |
+
+Fixed early from section 4: blockers 2, 4, 5 and 6. Still open: 1 (timer), 3 (saving and refresh), 7 (password reset).
+
+Run locally: start Docker, `supabase start`, `node --env-file=.env.local scripts/seed-local.mjs`, `npm run dev`. Test accounts are in the seed script.
+
+Pages that depend on removed tables (school, blogs, exam landing, practice, leaderboard, school signup search) will not work until Phase 1 hides them.
+
+All changes are logged in `docs/CHANGELOG.md`.
+
 ## 6. Design and copy rules (apply to all work)
 
 | Never use | In practice |

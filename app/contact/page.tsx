@@ -41,8 +41,6 @@ export default async function ContactPage({
       name: `${formData.get("firstName")} ${formData.get("lastName")}`,
       email: formData.get("email"),
       message: formData.get("message"),
-      organization_id: orgId, // Directly uses the bound ID
-      status: "unread",
     }]);
 
     if (error) throw error;

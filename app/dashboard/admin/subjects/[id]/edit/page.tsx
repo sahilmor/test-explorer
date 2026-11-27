@@ -2,7 +2,6 @@ import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import ContentGenerator from '@/components/admin/content-generator'
 import CsvUploadModal from '@/components/admin/csv-upload-modal' // <--- Import New Component
 
 export default async function SubjectManagerPage({ params }: { params: Promise<{ id: string }> }) {
@@ -38,11 +37,6 @@ export default async function SubjectManagerPage({ params }: { params: Promise<{
     questionCount = count || 0
   }
 
-  // B. Generated Counts
-  const { count: prepCount } = await supabase.from('prep_modules').select('id', { count: 'exact', head: true }).eq('subject_id', id)
-  const { count: practiceCount } = await supabase.from('practice_tests').select('id', { count: 'exact', head: true }).eq('subject_id', id)
-  const { count: mockCount } = await supabase.from('exams').select('id', { count: 'exact', head: true }).eq('subject_id', id).eq('category', 'mock')
-
   return (
     <div className="max-w-4xl mx-auto py-8 px-4">
       {/* Header */}
@@ -52,7 +46,7 @@ export default async function SubjectManagerPage({ params }: { params: Promise<{
             <ArrowLeft className="w-3 h-3" /> Back to Content Manager
           </Link>
           <h1 className="text-3xl font-black text-gray-900">{subject.title}</h1>
-          <p className="text-gray-500 font-medium">Automatic Content Generation</p>
+          <p className="text-gray-500 font-medium">Question Pool</p>
         </div>
         
         {/* --- REPLACED LINK WITH MODAL --- */}
@@ -60,29 +54,8 @@ export default async function SubjectManagerPage({ params }: { params: Promise<{
 
       </div>
 
-      {/* Generator Dashboard */}
-      <ContentGenerator 
-        subjectId={id} 
-        questionCount={questionCount || 0}
-        counts={{
-          prep: prepCount || 0,
-          practice: practiceCount || 0,
-          mock: mockCount || 0
-        }}
-      />
-      
-      {/* Help */}
-      <div className="mt-12 p-6 bg-gray-50 rounded-2xl border border-gray-200">
-        <h3 className="font-bold text-gray-900 mb-2">How Generation Works</h3>
-        <ul className="list-disc list-inside space-y-2 text-sm text-gray-600">
-          <li><strong>Source of Truth:</strong> Content is generated from the <strong>Question Pool</strong>. Upload CSVs to populate it.</li>
-          <li><strong>Prep Modules:</strong> Randomly chunks the pool into sets of 10 for learning mode.</li>
-          <li><strong>Practice Tests:</strong> Randomly chunks the pool into sets of 20 (timed).</li>
-          <li><strong>Mock Exams:</strong> Randomly chunks the pool into sets of 50 (timed, high stakes).</li>
-          <li><strong>Regeneration:</strong> Clicking "Generate" again will <strong>delete</strong> existing sets and reshuffle.</li>
-        </ul>
-      </div>
-
+      <p className="text-gray-700 font-medium">{questionCount} questions in this subject.</p>
+      <p className="mt-2 text-sm text-gray-500">Upload a CSV to add questions, then build full mock tests from Mock Blueprints.</p>
     </div>
   )
 }

@@ -16,21 +16,6 @@ export default async function CourseSubjectsPage({
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return redirect('/login')
 
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single()
-
-  const isAdmin = profile?.role === 'super_admin' || profile?.role === 'school_admin'
-
-  const { data: enrollments } = await supabase
-    .from('student_enrollments')
-    .select('subject_id')
-    .eq('user_id', user.id)
-
-  const enrolledSubjectIds = enrollments?.map(e => e.subject_id) || []
-
   const { data: course } = await supabase
     .from('courses')
     .select('*')
@@ -39,23 +24,12 @@ export default async function CourseSubjectsPage({
 
   if (!course) return notFound()
 
-  const isCuetCourse = 
-    course.title?.toLowerCase().includes('cuet') || 
-    course.slug?.toLowerCase().includes('cuet') || 
-    courseId.toLowerCase().includes('cuet')
-
-  const hasFullAccess = isAdmin || !!isCuetCourse
-
-  const { data: subjects } = await supabase
-    .from('subjects')
-    .select('*, question_banks(count)')
-    .eq('course_id', courseId)
-    .order('title')
-
   const { data: mocks } = await supabase
     .from('mock_tests')
     .select('*, mock_test_questions(count)') 
     .eq('course_id', courseId)
+    .is('subject_id', null)
+    .eq('is_active', true)
     .order('created_at', { ascending: false })
 
   return (
@@ -83,17 +57,11 @@ export default async function CourseSubjectsPage({
             {course.title}
           </h1>
           <p className="text-xl text-gray-500 font-medium max-w-2xl">
-            {course.description || "Select a subject to dive deep, or take a full-length mock test."}
+            {course.description || "Take a full-length mock test."}
           </p>
         </div>
 
-        <CourseTabs 
-          courseId={courseId}
-          subjects={subjects || []}
-          mocks={mocks || []}
-          enrolledSubjectIds={enrolledSubjectIds}
-          hasFullAccess={hasFullAccess}
-        />
+        <CourseTabs mocks={mocks || []} />
       </main>
     </div>
   )

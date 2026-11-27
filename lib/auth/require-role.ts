@@ -22,7 +22,7 @@ export async function requireRole(allowedRoles: readonly AppRole[]) {
 
   const { data: profile, error: profileError } = await supabase
     .from('profiles')
-    .select('id, role, organization_id')
+    .select('id, role')
     .eq('id', user.id)
     .single()
 

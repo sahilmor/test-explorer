@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { FileText, Trophy, PlayCircle, Calendar, BarChart2, ListTodo } from 'lucide-react'
+import { FileText, Trophy, Calendar, BarChart2, ListTodo } from 'lucide-react'
 
 export default async function MyExamsPage() {
   const supabase = await createClient()
@@ -8,47 +8,18 @@ export default async function MyExamsPage() {
 
   if (!user) return <div>Please login.</div>
 
-  // 1. UPDATE: Added 'mock_tests' to the query
   const { data: attempts } = await supabase
     .from('exam_attempts')
-    .select(`
-      *,
-      exams (
-        id,
-        title,
-        subject_id,
-        subjects (
-          id,
-          course_id
-        )
-      ),
-      practice_tests (
-        id,
-        title,
-        subject_id,
-        subjects (
-          id,
-          course_id
-        )
-      ),
-      mock_tests (
-        id,
-        title,
-        subject_id,
-        subjects (
-          id,
-          course_id
-        )
-      )
-    `)
+    .select('*, mock_tests (id, title, course_id)')
     .eq('user_id', user.id)
+    .eq('status', 'completed')
     .order('completed_at', { ascending: true })
 
   return (
     <div className="max-w-5xl mx-auto">
       <div className="mb-8">
         <h1 className="text-3xl font-black text-gray-900">My Exam History</h1>
-        <p className="text-gray-500">A complete record of your mock and practice tests.</p>
+        <p className="text-gray-500">A complete record of your mock tests.</p>
       </div>
 
       <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm">
@@ -66,62 +37,30 @@ export default async function MyExamsPage() {
         ) : (
           <div className="divide-y divide-gray-100">
             {attempts.map((attempt) => {
-              // 2. UPDATE: Determine Type based on which relationship is populated
-              // @ts-ignore
-              const mockData = attempt.mock_tests
-              // @ts-ignore
-              const practiceData = attempt.practice_tests
-              // @ts-ignore
-              const examData = attempt.exams
-
-              let testData = null
-              let type = ''
-              let testId = ''
-
-              if (mockData) {
-                testData = mockData
-                type = 'mock'
-                testId = attempt.mock_test_id
-              } else if (practiceData) {
-                testData = practiceData
-                type = 'practice'
-                testId = attempt.practice_test_id
-              } else if (examData) {
-                testData = examData
-                type = 'exam' // Standard Exam
-                testId = attempt.exam_id
-              }
-              
-              // Safeguard if test was deleted or data is missing
+              const testData = attempt.mock_tests
               if (!testData) return null
 
+              const type = 'mock'
               const title = testData.title
-              // @ts-ignore
-              const subjectId = testData.subject_id
-              // @ts-ignore
-              const courseId = testData.subjects?.course_id
-              
-              // Construct Links
+              const base = `/courses/${testData.course_id}/subjects/full-mock/test/mock/${testData.id}`
               const returnPath = encodeURIComponent('/dashboard/exams')
-              const resultLink = `/courses/${courseId}/subjects/${subjectId}/test/${type}/${testId}/result/${attempt.id}?returnTo=${returnPath}`
-              const reviewLink = `/courses/${courseId}/subjects/${subjectId}/test/${type}/${testId}/review/${attempt.id}?returnTo=${returnPath}`
+              const resultLink = `${base}/result/${attempt.id}?returnTo=${returnPath}`
+              const reviewLink = `${base}/review/${attempt.id}?returnTo=${returnPath}`
 
               const date = new Date(attempt.started_at).toLocaleDateString('en-US', { 
                 weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' 
               })
               const time = new Date(attempt.started_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
 
-              // Helper for styling based on type
-              const isPractice = type === 'practice'
-              const badgeColor = isPractice ? 'bg-green-50 text-green-700' : 'bg-purple-50 text-purple-700'
-              const iconColor = isPractice ? 'bg-green-100 text-green-600' : 'bg-purple-100 text-purple-600'
+              const badgeColor = 'bg-blue-50 text-blue-700'
+              const iconColor = 'bg-blue-100 text-blue-600'
 
               return (
                 <div key={attempt.id} className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-gray-50 transition-colors">
                    
                    <div className="flex items-start gap-4 flex-1">
                       <div className={`mt-1 w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${iconColor}`}>
-                         {isPractice ? <PlayCircle className="w-6 h-6" /> : <Trophy className="w-6 h-6" />}
+                         <Trophy className="w-6 h-6" />
                       </div>
                       <div>
                         <h3 className="text-lg font-bold text-gray-900 line-clamp-1">{title}</h3>

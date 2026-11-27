@@ -43,8 +43,8 @@ export default async function MockExamPage({
     .select(`
       id,
       text, 
-      explanation,
-      options:question_options (*),
+      direction,
+      options:question_options (id, text),
       mock_test_questions!inner(mock_test_id)
     `)
     .eq('mock_test_questions.mock_test_id', examId)
@@ -59,6 +59,7 @@ export default async function MockExamPage({
     // FIX 2: Map DB column 'text' to BOTH 'text' and 'question_text'
     // This satisfies the TypeScript error requiring 'text'
     text: q.text, 
+    direction: q.direction,
     question_text: q.text, 
     options: q.options,
     marks: 4 // Default marks
@@ -78,15 +79,7 @@ export default async function MockExamPage({
   if (!attempt) {
     const { data: newAttempt, error: attemptError } = await supabase
       .from('exam_attempts')
-      .insert({
-        user_id: user.id,
-        mock_test_id: examId,
-        status: 'in_progress',
-        total_marks: mockTest.total_marks || 0,
-        duration_minutes: mockTest.duration_minutes || 0,
-        answers: {},
-        started_at: new Date().toISOString()
-      })
+      .insert({ user_id: user.id, mock_test_id: examId })
       .select()
       .single()
     

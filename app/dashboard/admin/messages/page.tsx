@@ -15,7 +15,7 @@ export default async function MessagesPage({
   // Fetch all messages with organization details
   const { data: messages } = await supabase
     .from("contact_messages")
-    .select("*, organizations(name)")
+    .select("*")
     .order("created_at", { ascending: false });
 
   // Action to mark as read

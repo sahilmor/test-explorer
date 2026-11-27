@@ -3,7 +3,7 @@
 
 import { createClient } from "@/lib/supabase/client"; // Use client-side or server-side based on your setup
 
-export async function submitContactForm(formData: FormData, schoolId: string | null) {
+export async function submitContactForm(formData: FormData) {
   const supabase = createClient();
 
   const name = `${formData.get("firstName")} ${formData.get("lastName")}`;
@@ -16,10 +16,7 @@ export async function submitContactForm(formData: FormData, schoolId: string | n
       { 
         name, 
         email, 
-        message, 
-        organization_id: schoolId, // Links message to a specific school if on a subdomain
-        status: 'unread',
-        created_at: new Date().toISOString()
+        message
       }
     ]);
 

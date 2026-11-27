@@ -15,7 +15,7 @@ export default async function DashboardPage() {
   // 1. Fetch Profile & Role
   const { data: profile } = await supabase
     .from('profiles')
-    .select('*, organization_id')
+    .select('*')
     .eq('id', user.id)
     .single()
 
@@ -43,8 +43,6 @@ export default async function DashboardPage() {
     .from('exam_attempts')
     .select(`
       *,
-      exams (title),
-      practice_tests (title),
       mock_tests (title)
     `)
     .eq('user_id', user.id)

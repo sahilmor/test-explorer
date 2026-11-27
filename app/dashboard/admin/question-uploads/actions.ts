@@ -4,8 +4,6 @@ import { createClient } from '@/lib/supabase/server'
 import { requireSuperAdmin } from '@/lib/auth/require-role'
 import { revalidatePath } from 'next/cache'
 import { parse } from 'csv-parse/sync'
-// ✅ Import the new incremental generators
-import { generatePracticeTestsAction, generateSubjectMockAction } from '@/app/dashboard/admin/subjects/actions'
 
 // 1. Interface for Type Safety
 interface CSVQuestionRow {
@@ -70,7 +68,6 @@ async function parseAndInsertQuestions(file: File, parentId: string) {
       const qData: any = {
         text: qText,
         direction: qDesc || null,
-        explanation: qExp || '',
         order_index: index + 1,
         question_bank_id: parentId
       }
@@ -94,22 +91,36 @@ async function parseAndInsertQuestions(file: File, parentId: string) {
       
       const cleanCorrect = correctVal.toString().trim().replace(/^Option\s+/i, '')
 
-      const optionsData = rawOptions
-        .filter(o => o.text && o.text.trim() !== '')
-        .map(opt => {
-          const isCorrect = 
-            cleanCorrect.toUpperCase() === opt.label || 
-            (opt.text && cleanCorrect.toLowerCase() === opt.text.toString().toLowerCase())
+      const filled = rawOptions.filter(o => o.text && o.text.trim() !== '')
+      const correctIndex = filled.findIndex(opt =>
+        cleanCorrect.toUpperCase() === opt.label ||
+        cleanCorrect.toLowerCase() === opt.text!.toString().toLowerCase()
+      )
 
-          return {
-            question_id: question.id,
-            text: opt.text,
-            is_correct: isCorrect
-          }
-        })
-
-      const { error: optError } = await supabase.from('question_options').insert(optionsData)
-      if (optError) throw new Error(`Option Insert Error: ${optError.message}`)
+      // 7. Insert options one by one (keeps A-D order), then the protected answer key
+      let saveError = correctIndex < 0 ? 'Correct answer does not match any option' : ''
+      let correctOptionId = ''
+      for (const [i, opt] of filled.entries()) {
+        if (saveError) break
+        const { data: saved, error: optError } = await supabase
+          .from('question_options')
+          .insert({ question_id: question.id, text: opt.text })
+          .select('id')
+          .single()
+        if (optError) saveError = `Option Insert Error: ${optError.message}`
+        else if (i === correctIndex) correctOptionId = saved.id
+      }
+      if (!saveError) {
+        const { error: keyError } = await supabase
+          .from('question_answer_keys')
+          .insert({ question_id: question.id, correct_option_id: correctOptionId, explanation: qExp || null })
+        if (keyError) saveError = `Answer Key Insert Error: ${keyError.message}`
+      }
+      if (saveError) {
+        // A question without an answer key cannot be scored, so remove it
+        await supabase.from('questions').delete().eq('id', question.id)
+        throw new Error(saveError)
+      }
 
       insertedCount++
 
@@ -161,28 +172,6 @@ export async function uploadQuestionBankAction(formData: FormData) {
     // Rollback: Delete the empty bank if CSV fails
     await supabase.from('question_banks').delete().eq('id', bank.id)
     return { error: result.error || "CSV Upload Failed" }
-  }
-
-  // ------------------------------------------------------------------
-  // 3. ✅ AUTO-GENERATE SUBJECT CONTENT (Incremental)
-  // ------------------------------------------------------------------
-  if (subject_id) {
-    console.log(`[Auto-Gen] Updating Subject content for: ${subject_id}...`)
-    
-    // Wrap in separate try/catch so we don't fail the upload if generation has a hiccup
-    try {
-      // A. Create new Practice Sets for the NEW (unused) questions
-      const practiceRes = await generatePracticeTestsAction(subject_id)
-      if (!practiceRes.success) console.warn("Practice Gen Warning:", practiceRes.message)
-      
-      // B. Create a NEW Subject Mock using the EXPANDED pool (Archives old one)
-      const mockRes = await generateSubjectMockAction(subject_id)
-      if (!mockRes.success) console.warn("Mock Gen Warning:", mockRes.message)
-
-    } catch (genError) {
-      console.error("[Auto-Gen] Critical Error during generation:", genError)
-      // Note: We do NOT throw here. The questions are uploaded safely.
-    }
   }
 
   revalidatePath(`/dashboard/admin/subjects/${subject_id}/edit`)

@@ -35,7 +35,7 @@ export default async function SuperAdminDashboard() {
     supabase.from('mock_tests').select('id', { count: 'exact' }).is('subject_id', null),
     supabase
       .from('contact_messages')
-      .select('*, organizations(name)')
+      .select('*')
       .eq('status', 'unread')
       .order('created_at', { ascending: false })
       .limit(4),
