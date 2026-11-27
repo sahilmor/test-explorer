@@ -4,18 +4,16 @@ import { signup } from '@/app/auth/actions'
 import { useState } from 'react'
 import { Eye, EyeOff, Loader2, GraduationCap, MapPin, Building } from 'lucide-react'
 import Image from 'next/image'
-import SearchSchoolInput from '@/components/signup/schoolSearchInput'
 import { toast } from "sonner"
 import { State, City } from 'country-state-city'
 import { useRouter } from 'next/navigation'
 
 interface SignupFormProps {
-  school?: { id: string; name: string } | null
   redirectTo?: string     // For Ad Funnel Redirects
   prefilledEmail?: string // For Admin Invite Links
 }
 
-export default function SignupForm({ school, redirectTo, prefilledEmail }: SignupFormProps) {
+export default function SignupForm({ redirectTo, prefilledEmail }: SignupFormProps) {
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -74,9 +72,7 @@ export default function SignupForm({ school, redirectTo, prefilledEmail }: Signu
           <div className="mb-10">
             <h1 className="text-5xl font-extrabold text-orange-600 mb-3 tracking-tight">Create Account</h1>
             <p className="text-gray-500 text-lg">
-              {school 
-                ? `Join ${school.name} learning portal.` 
-                : "Start your learning journey today."}
+              Start your learning journey today.
             </p>
           </div>
 
@@ -113,13 +109,6 @@ export default function SignupForm({ school, redirectTo, prefilledEmail }: Signu
                   }`}
                 placeholder="john@example.com"
               />
-            </div>
-
-            <div className="space-y-2">
-                 <SearchSchoolInput 
-                   prefilledSchool={school}
-                   readOnly={!!school}
-                 />
             </div>
 
             <div>

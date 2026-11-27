@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Facebook, Twitter, Instagram, Linkedin, Mail, Heart } from "lucide-react";
+import { Heart } from "lucide-react";
 
-export default function Footer({ school }: { school?: any }) {
-  const brandName = school ? school.name : "Test Explorer";
+export default function Footer() {
+  const brandName = "Test Explorer";
   const currentYear = new Date().getFullYear();
 
   return (
@@ -43,21 +43,7 @@ export default function Footer({ school }: { school?: any }) {
           <div className="col-span-2 md:col-span-1">
              <div className="flex items-center gap-3 mb-6">
                 
-                {/* --- LOGO LOGIC START --- */}
-                {school && school.logo_url ? (
-                  <div className="w-12 h-12 rounded-lg flex items-center justify-center p-1 overflow-hidden">
-                    <img 
-                      src={school.logo_url} 
-                      alt={`${brandName} Logo`} 
-                      className="w-full h-full object-cover rounded-lg"
-                    />
-                  </div>
-                ) : (
-                  <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-lg">
-                    {school ? school.name.substring(0, 1) : "TE"}
-                  </div>
-                )}
-                {/* --- LOGO LOGIC END --- */}
+                <div className="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-lg">TE</div>
 
                 <span className="text-xl font-bold">{brandName}</span>
              </div>
@@ -65,26 +51,13 @@ export default function Footer({ school }: { school?: any }) {
              <p className="text-gray-400 text-sm leading-relaxed mb-6">
                The smartest way to prepare for competitive exams. AI-driven analytics, unlimited mock tests, and comprehensive study material.
              </p>
-             <div className="flex gap-4">
-               <Link href="#" className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center hover:bg-blue-600 transition-colors text-white">
-                 <Twitter className="w-4 h-4" />
-               </Link>
-               <Link href="#" className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center hover:bg-pink-600 transition-colors text-white">
-                 <Instagram className="w-4 h-4" />
-               </Link>
-               <Link href="#" className="w-10 h-10 rounded-full bg-gray-900 flex items-center justify-center hover:bg-blue-700 transition-colors text-white">
-                 <Linkedin className="w-4 h-4" />
-               </Link>
-             </div>
           </div>
 
           {/* Column 2: Platform */}
           <div>
   <h3 className="font-bold text-lg mb-6 text-white">Platform</h3>
   <ul className="space-y-4 text-gray-400">
-    <li><Link href="/getting-started" className="hover:text-white transition-colors">Getting Started</Link></li>
-    <li><Link href="/library" className="hover:text-white transition-colors">Open Library</Link></li>
-    <li><Link href="/categories" className="hover:text-white transition-colors">Streams</Link></li>
+    <li><Link href="/categories" className="hover:text-white transition-colors">Exams</Link></li>
     <li><Link href="/login" className="hover:text-white transition-colors">Student Login</Link></li>
   </ul>
 </div>
@@ -93,10 +66,8 @@ export default function Footer({ school }: { school?: any }) {
           <div>
             <h3 className="font-bold text-lg mb-6">Resources</h3>
             <ul className="space-y-4 text-gray-400">
-              <li><Link href="/blogs" className="hover:text-white transition-colors">Blog</Link></li>
               <li><Link href="/about" className="hover:text-white transition-colors">About Us</Link></li>
               <li><Link href="/contact" className="hover:text-white transition-colors">Contact Support</Link></li>
-              <li><Link href="#" className="hover:text-white transition-colors">FAQs</Link></li>
             </ul>
           </div>
 
@@ -107,7 +78,6 @@ export default function Footer({ school }: { school?: any }) {
               <li><Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link></li>
               <li><Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link></li>
               <li><Link href="/cookie-policy" className="hover:text-white transition-colors">Cookie Policy</Link></li>
-              <li><Link href="/security" className="hover:text-white transition-colors">Security</Link></li>
             </ul>
           </div>
         </div>

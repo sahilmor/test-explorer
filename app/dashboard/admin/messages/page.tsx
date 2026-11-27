@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { Mail, Calendar, Building2, User, Trash2, CheckCircle, ArrowLeft } from "lucide-react";
+import { Mail, Calendar, User, Trash2, CheckCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import MessageDetailModal from "@/components/admin/MessageDetailModal";
 import { revalidatePath } from "next/cache";
@@ -12,7 +12,7 @@ export default async function MessagesPage({
   const supabase = await createClient();
   const params = await searchParams;
 
-  // Fetch all messages with organization details
+  // Fetch all messages
   const { data: messages } = await supabase
     .from("contact_messages")
     .select("*")
@@ -39,7 +39,7 @@ export default async function MessagesPage({
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-3xl font-black text-slate-900 tracking-tight">Inbox</h1>
-          <p className="text-slate-500 font-medium">Manage inquiries from all school subdomains.</p>
+          <p className="text-slate-500 font-medium">Messages sent from the contact page.</p>
         </div>
       </div>
 
@@ -49,7 +49,6 @@ export default async function MessagesPage({
             <thead>
               <tr className="bg-slate-50 border-b border-slate-100">
                 <th className="p-5 text-xs font-black text-slate-400 uppercase tracking-widest">Sender</th>
-                <th className="p-5 text-xs font-black text-slate-400 uppercase tracking-widest">Organization</th>
                 <th className="p-5 text-xs font-black text-slate-400 uppercase tracking-widest">Message</th>
                 <th className="p-5 text-xs font-black text-slate-400 uppercase tracking-widest text-right">Actions</th>
               </tr>
@@ -66,15 +65,6 @@ export default async function MessagesPage({
                       {msg.status === 'unread' && <span className="ml-2 w-2 h-2 inline-block bg-blue-500 rounded-full animate-pulse" />}
                     </div>
                     <div className="text-xs text-slate-500">{msg.email}</div>
-                  </td>
-                  <td className="p-5">
-                    {msg.organizations?.name ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-[10px] font-black uppercase">
-                        <Building2 className="w-3 h-3" /> {msg.organizations.name}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-slate-400 italic">Platform General</span>
-                    )}
                   </td>
                   <td className="p-5 max-w-xs">
                     <p className={`text-sm truncate ${msg.status === 'unread' ? 'text-slate-900 font-medium' : 'text-slate-500'}`}>

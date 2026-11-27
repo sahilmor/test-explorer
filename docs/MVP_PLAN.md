@@ -95,6 +95,10 @@ Pages that depend on removed tables (school, blogs, exam landing, practice, lead
 
 All changes are logged in `docs/CHANGELOG.md`.
 
+### Phase 1 status (2026-11-27): done
+
+Allowed URLs live in `lib/routes.ts`; all others return 404. Build, types and tests pass. New signup works. A link crawl as guest, student and admin found no broken pages. Details in `docs/CHANGELOG.md`.
+
 ## 6. Design and copy rules (apply to all work)
 
 | Never use | In practice |

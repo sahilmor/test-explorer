@@ -1,6 +1,6 @@
 "use client";
 
-import { X, Mail, Calendar, User, Building2, CheckCircle } from "lucide-react";
+import { X, Mail, Calendar, User, CheckCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export default function MessageDetailModal({ message, markAsReadAction }: any) {
@@ -39,19 +39,12 @@ export default function MessageDetailModal({ message, markAsReadAction }: any) {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 mb-8">
+          <div className="mb-8">
             <div className="bg-slate-50 p-4 rounded-2xl">
               <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-1">Received On</p>
               <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
                 <Calendar className="w-4 h-4 text-blue-500" />
                 {new Date(message.created_at).toLocaleDateString(undefined, { dateStyle: 'long' })}
-              </div>
-            </div>
-            <div className="bg-slate-50 p-4 rounded-2xl">
-              <p className="text-[10px] text-slate-400 font-black uppercase tracking-widest mb-1">Organization</p>
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-700">
-                <Building2 className="w-4 h-4 text-purple-500" />
-                {message.organizations?.name || "Global Support"}
               </div>
             </div>
           </div>

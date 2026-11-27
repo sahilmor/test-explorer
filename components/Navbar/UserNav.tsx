@@ -30,7 +30,6 @@ interface UserNavProps {
   profile: {
     full_name: string | null
     role: string
-    organization_id: string | null
   }
   email?: string
 }
@@ -46,14 +45,7 @@ export default function UserNav({ profile, email }: UserNavProps) {
       .toUpperCase() || 'U'
   }
 
-  // Determine dashboard link based on role
-  const getDashboardLink = () => {
-    switch (profile.role) {
-      case 'super_admin': return '/dashboard/admin'
-      case 'school_admin': return '/dashboard'
-      default: return '/dashboard'
-    }
-  }
+  const dashboardLink = profile.role === 'super_admin' ? '/dashboard/admin' : '/dashboard/exams'
 
   const router = useRouter()
 
@@ -107,7 +99,7 @@ export default function UserNav({ profile, email }: UserNavProps) {
         <DropdownMenuGroup>
           <DropdownMenuItem asChild>
   <Link 
-    href={getDashboardLink()} 
+    href={dashboardLink} 
     className="cursor-pointer w-full flex items-center py-2.5"
     onClick={() => toast("Navigating to Dashboard...", { duration: 1500 })}
   >

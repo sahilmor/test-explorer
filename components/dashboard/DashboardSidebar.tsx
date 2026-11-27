@@ -3,68 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import type { LucideIcon } from 'lucide-react'
-import {
-  BarChart3,
-  BookOpen,
-  Building2,
-  CalendarRange,
-  ChartNoAxesCombined,
-  ClipboardCheck,
-  Database,
-  FileText,
-  Globe,
-  GraduationCap,
-  Layers3,
-  LayoutDashboard,
-  Mail,
-  Map,
-  Megaphone,
-  Newspaper,
-  PanelsTopLeft,
-  Pen,
-  Presentation,
-  Settings,
-  ShieldCheck,
-  Tag,
-  Trophy,
-  Users,
-  X,
-} from 'lucide-react'
 import type { DashboardNavGroup } from '@/lib/dashboard/navigation'
-
-const ICONS: Record<string, LucideIcon> = {
-  BarChart3,
-  BookOpen,
-  Building2,
-  CalendarRange,
-  ChartNoAxesCombined,
-  ClipboardCheck,
-  Database,
-  FileText,
-  Globe,
-  GraduationCap,
-  Layers3,
-  LayoutDashboard,
-  Mail,
-  Map,
-  Megaphone,
-  Newspaper,
-  PanelsTopLeft,
-  Pen,
-  Presentation,
-  Settings,
-  ShieldCheck,
-  Tag,
-  Trophy,
-  Users,
-}
-
-interface SchoolSummary {
-  name: string
-  logo_url?: string | null
-  school_code?: string | null
-}
 
 interface ProfileSummary {
   full_name?: string | null
@@ -74,8 +13,6 @@ interface ProfileSummary {
 
 interface SidebarProps {
   groups: DashboardNavGroup[]
-  schoolData: SchoolSummary | null
-  basePath: string
   profile: ProfileSummary
   mobileOpen?: boolean
   onMobileClose?: () => void
@@ -88,8 +25,6 @@ function isRouteActive(pathname: string, href: string) {
 
 export default function DashboardSidebar({
   groups,
-  schoolData,
-  basePath,
   profile,
   mobileOpen = false,
   onMobileClose,
@@ -108,21 +43,12 @@ export default function DashboardSidebar({
       )}
       <aside className={`fixed inset-y-0 left-0 z-50 flex w-[17rem] flex-col border-r border-gray-200/80 bg-white/95 shadow-sm backdrop-blur-xl transition-transform duration-200 dark:border-white/10 dark:bg-gray-950/95 md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex h-16 items-center gap-3 border-b border-gray-100 px-5 dark:border-white/10">
-          <Link href={schoolData ? `${basePath}/` : '/'} className="flex min-w-0 flex-1 items-center gap-3" onClick={onMobileClose}>
-            {schoolData?.logo_url ? (
-              <Image src={schoolData.logo_url} alt="" width={36} height={36} unoptimized className="h-9 w-9 shrink-0 rounded-xl border border-gray-100 object-contain" />
-            ) : (
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gray-950 text-xs font-bold text-white shadow-sm dark:bg-white dark:text-gray-950">
-                {schoolData?.name ? schoolData.name.slice(0, 2).toUpperCase() : 'TE'}
-              </div>
-            )}
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-gray-950 dark:text-white">{schoolData?.name || 'Test Explorer'}</p>
-              <p className="truncate text-[11px] font-medium text-gray-400">{schoolData?.school_code || 'Assessment Intelligence'}</p>
-            </div>
+          <Link href="/" className="flex min-w-0 flex-1 items-center gap-3" onClick={onMobileClose}>
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gray-950 text-xs font-bold text-white dark:bg-white dark:text-gray-950">TE</div>
+            <p className="truncate text-sm font-semibold text-gray-950 dark:text-white">Test Explorer</p>
           </Link>
           <button type="button" aria-label="Close navigation" onClick={onMobileClose} className="grid h-8 w-8 place-items-center rounded-lg text-gray-400 hover:bg-gray-100 md:hidden">
-            <X className="h-4 w-4" />
+            <span aria-hidden="true">×</span>
           </button>
         </div>
 
@@ -133,18 +59,15 @@ export default function DashboardSidebar({
               <div className="space-y-1">
                 {group.items.map((item) => {
                   const active = isRouteActive(pathname, item.href)
-                  const Icon = ICONS[item.iconName] || LayoutDashboard
                   return (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={onMobileClose}
                       aria-current={active ? 'page' : undefined}
-                      className={`group flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-all ${active ? 'bg-gray-950 text-white shadow-sm dark:bg-white dark:text-gray-950' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white'}`}
+                      className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium ${active ? 'bg-gray-950 text-white shadow-sm dark:bg-white dark:text-gray-950' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white'}`}
                     >
-                      <Icon className={`h-[18px] w-[18px] ${active ? '' : 'text-gray-400 transition group-hover:text-gray-700 dark:group-hover:text-gray-200'}`} />
                       <span className="flex-1 truncate">{item.label}</span>
-                      {item.badge && <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${active ? 'bg-white/15 text-white dark:bg-gray-950/10 dark:text-gray-800' : 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300'}`}>{item.badge}</span>}
                     </Link>
                   )
                 })}

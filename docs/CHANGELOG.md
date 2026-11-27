@@ -4,6 +4,33 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-27: Phase 1, hide everything outside the MVP
+
+### Added
+| File | Purpose |
+|---|---|
+| `lib/routes.ts`, `lib/routes.test.ts` | The only URLs the app serves, and a test. A new page must be listed here |
+
+### Changed
+| File | Change |
+|---|---|
+| `middleware.ts` | Unlisted URLs return 404; school-name routing removed (fixes the `assessments`/`faqs` bug) |
+| `app/layout.tsx`, `components/layout/site-header.tsx` | No school branding or Blogs link |
+| `components/Home/LandingPage.tsx`, `components/landing/footer.tsx` | No school sections; removed links to hidden pages, FAQs and empty social links |
+| `app/about/page.tsx`, `app/contact/page.tsx` | No school variants |
+| `app/signup/page.tsx`, `components/auth/SignupForm.tsx` | No school search; unsafe `next` redirect fixed |
+| `app/auth/actions.ts` | After login: admin to overview, others to exams |
+| `lib/dashboard/navigation.ts`, `app/dashboard/layout.tsx`, `components/dashboard/{DashboardSidebar,dashboard-shell}.tsx`, `components/Navbar/UserNav.tsx` | Student and admin menus only, no menu icons, no sample notifications or school branding |
+| `app/dashboard/page.tsx` | Sends students to My Attempts and admins to Overview |
+| `app/dashboard/admin/page.tsx` | Rewritten as a short list of MVP counts |
+| `app/dashboard/admin/messages/page.tsx`, `components/admin/MessageDetailModal.tsx` | No organization column |
+| result page | Close button goes to My Attempts |
+
+### Removed
+`lib/db/school.ts`, `lib/get-branding.ts`, `components/signup/schoolSearchInput.tsx`, `components/landing/{hero-school,school-updates,school-promo}.tsx`
+
+Hidden page files are still in the repo, unreachable. Delete them after the pilot.
+
 ## 2026-11-27: New Supabase database for the MVP
 
 ### Added

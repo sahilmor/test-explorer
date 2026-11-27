@@ -1,6 +1,5 @@
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server"; 
-import { getSchoolBySubdomain } from "@/lib/db/school"; 
 import { SiteHeader } from "@/components/layout/site-header";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
@@ -34,31 +33,15 @@ export default async function RootLayout({
     profile = data;
   }
 
-  // --- CHANGED LOGIC START ---
   const headersList = await headers();
-  const schoolSlug = headersList.get("x-school-slug"); // Read from middleware
   const currentPath = headersList.get("x-current-path") || "/";
-  const isDashboard = currentPath === "/dashboard" || currentPath.includes("/dashboard/");
-
-  let schoolData: Awaited<ReturnType<typeof getSchoolBySubdomain>> = null;
-  if (schoolSlug) {
-    // We can reuse getSchoolBySubdomain if it just looks up by 'slug' column
-    schoolData = await getSchoolBySubdomain(schoolSlug);
-  }
-  // --- CHANGED LOGIC END ---
+  const isDashboard = currentPath.startsWith("/dashboard");
 
   return (
     <html lang="en" suppressHydrationWarning>
       <body className="min-h-screen bg-gray-50 font-sans antialiased" suppressHydrationWarning={true}>
         <ThemeProvider>
-          {!isDashboard && (
-            <SiteHeader
-              school={schoolData}
-              user={user}
-              profile={profile}
-              schoolSlug={schoolSlug} // Pass this so Header knows to format links
-            />
-          )}
+          {!isDashboard && <SiteHeader user={user} profile={profile} />}
           <main>{children}</main>
           <Toaster />
         </ThemeProvider>

@@ -1,5 +1,3 @@
-import { headers } from "next/headers";
-import { getSchoolBySubdomain } from "@/lib/db/school";
 import { Mail, Phone, Building2, Send } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -14,29 +12,10 @@ export default async function ContactPage({
   const params = await searchParams;
   const isSuccess = params.success === "true";
 
-  // 1. Detect Subdomain from Headers
-  const headersList = await headers();
-  const schoolSlug = headersList.get("x-school-slug"); // <--- CHANGED: Read Middleware Header
-  const supabase = await createClient()
-  
-  
-  let schoolData: any = null;
-  if (schoolSlug) {
-    // We assume getSchoolBySubdomain queries by the 'slug' column
-    schoolData = await getSchoolBySubdomain(schoolSlug);
-  }
-
-  // 2. Fetch School Data using your SLUG logic
-  if (schoolSlug && !["www", "test-explorer", "testexplorer"].includes(schoolSlug)) {
-    schoolData = await getSchoolBySubdomain(schoolSlug);
-  }
-
-  // 3. Server Action (Now accepts orgId as the first parameter)
-  async function handleSubmit(orgId: string | null, formData: FormData) {
+  async function handleSubmit(formData: FormData) {
     "use server";
-    
-    const supabase = await createClient();
 
+    const supabase = await createClient();
     const { error } = await supabase.from("contact_messages").insert([{
       name: `${formData.get("firstName")} ${formData.get("lastName")}`,
       email: formData.get("email"),
@@ -47,18 +26,12 @@ export default async function ContactPage({
     redirect("/contact?success=true");
   }
 
-  // 4. BIND THE ID TO THE ACTION
-  // This securely attaches the ID to the function before sending it to the Client Component
-  const boundSubmit = handleSubmit.bind(null, schoolData?.id || null);
-
   const contactInfo = {
-    title: schoolData ? `Contact ${schoolData.name}` : "Let's Talk",
-    description: schoolData 
-      ? `Have questions about admissions, academics, or exams at ${schoolData.name}? Reach out to our administration.` 
-      : "Have a question about Test Explorer's features or pricing? We're here to help.",
-    email: schoolData?.email || "help@testexplorer.in",
-    phone: schoolData?.phone || "+91 98966 62669",
-    companyName: schoolData ? schoolData.name : "Test Explorer Inc."
+    title: "Let's Talk",
+    description: "Have a question about Test Explorer? We're here to help.",
+    email: "help@testexplorer.in",
+    phone: "+91 98966 62669",
+    companyName: "Test Explorer Inc."
   };
 
   return (
@@ -116,10 +89,7 @@ export default async function ContactPage({
               <Link href="/contact" className="mt-6 text-blue-600 font-bold hover:underline">Send another message</Link>
             </div>
           ) : (
-            <ContactForm 
-              action={boundSubmit} 
-              placeholder={schoolData ? `Hi ${schoolData.name}, I'm interested in...` : "How can we help?"} 
-            />
+            <ContactForm action={handleSubmit} placeholder="How can we help?" />
           )}
         </div>
       </div>

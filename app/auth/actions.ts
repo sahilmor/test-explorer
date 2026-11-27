@@ -1,7 +1,6 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { getSafeInternalPath } from '@/lib/security/internal-redirect'
 
@@ -14,39 +13,7 @@ async function getRedirectPath(userId: string) {
     .eq('id', userId)
     .single()
 
-  const headersList = await headers()
-  const referer = headersList.get('referer') 
-  
-  let schoolPrefix = ''
-  
-  if (referer) {
-    try {
-      const url = new URL(referer)
-      const parts = url.pathname.split('/')
-      const candidate = parts[1]
-
-      const SYSTEM_ROUTES = [
-        'login', 'signup', 'dashboard', 'api', 'about', 'contact', 
-        'streams', 'categories', 'blogs', 'forgot-password', 
-        'update-password', 'auth', 'profile'
-      ]
-
-      if (candidate && !SYSTEM_ROUTES.includes(candidate)) {
-        schoolPrefix = `/${candidate}`
-      }
-    } catch {
-    }
-  }
-
-  if (profile?.role === 'super_admin') {
-    return '/dashboard/admin'
-  }
-  
-  if (profile?.role === 'school_admin') {
-    return `${schoolPrefix}/dashboard`
-  }
-  
-  return `${schoolPrefix}/categories`
+  return profile?.role === 'super_admin' ? '/dashboard/admin' : '/categories'
 }
 
 export async function login(formData: FormData) {

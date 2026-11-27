@@ -24,7 +24,7 @@ export default async function ResultPage({
   const { examId, attemptId, courseId, subjectId, testType } = await params
   const { returnTo } = await searchParams
 
-  const closeLink = returnTo ? decodeURIComponent(returnTo as string) : `/courses/${courseId}/subjects/${subjectId}`
+  const closeLink = returnTo ? decodeURIComponent(returnTo as string) : '/dashboard/exams'
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return redirect('/login')
