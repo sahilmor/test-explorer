@@ -1,14 +1,13 @@
-import MockTestInterface from '@/app/courses/[courseId]/subjects/[subjectId]/test/mock/[examId]/MockTestInterface'
+import MockTestInterface from '../MockTestInterface'
 import { createClient } from '@/lib/supabase/server'
 import { notFound, redirect } from 'next/navigation'
-// FIX 1: Ensure this imports from the correct components folder
 
 export default async function MockExamPage({ 
   params 
 }: { 
-  params: Promise<{ examId: string }> 
+  params: Promise<{ mockId: string }> 
 }) {
-  const { examId } = await params
+  const { mockId } = await params
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -29,7 +28,7 @@ export default async function MockExamPage({
   const { data: mockTest, error: mockError } = await supabase
     .from('mock_tests')
     .select('*')
-    .eq('id', examId)
+    .eq('id', mockId)
     .single()
 
   if (mockError || !mockTest) {
@@ -47,7 +46,7 @@ export default async function MockExamPage({
       options:question_options (id, text),
       mock_test_questions!inner(mock_test_id)
     `)
-    .eq('mock_test_questions.mock_test_id', examId)
+    .eq('mock_test_questions.mock_test_id', mockId)
 
   if (qError) {
     console.error("Questions fetch error:", qError)
@@ -65,38 +64,22 @@ export default async function MockExamPage({
     marks: 4 // Default marks
   })) || []
 
-  // 5. Get or Create Attempt (Session)
-  let { data: attempt } = await supabase
+  // 5. Start an attempt. The database allows one open attempt per test, so a
+  // duplicate error (23505) means it already exists, even if two page loads race
+  const { error: attemptError } = await supabase
     .from('exam_attempts')
-    .select('*')
-    .eq('user_id', user.id)
-    .eq('mock_test_id', examId)
-    .eq('status', 'in_progress')
-    .order('started_at', { ascending: false })
-    .limit(1)
-    .single()
+    .insert({ user_id: user.id, mock_test_id: mockId })
 
-  if (!attempt) {
-    const { data: newAttempt, error: attemptError } = await supabase
-      .from('exam_attempts')
-      .insert({ user_id: user.id, mock_test_id: examId })
-      .select()
-      .single()
-    
-    if (attemptError) {
-      console.error("Attempt creation failed:", attemptError)
-      return redirect('/dashboard?error=Failed to start test session')
-    }
-    attempt = newAttempt
+  if (attemptError && attemptError.code !== '23505') {
+    console.error("Attempt creation failed:", attemptError)
+    return redirect('/dashboard/exams')
   }
   
   return (
     <MockTestInterface 
       exam={mockTest} 
       questions={questions} 
-      courseId={mockTest.course_id} 
-      subjectId="full-mock" 
-      examId={examId} 
+      mockId={mockId} 
       user={userData} 
     />
   )

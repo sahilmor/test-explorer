@@ -99,6 +99,10 @@ All changes are logged in `docs/CHANGELOG.md`.
 
 Allowed URLs live in `lib/routes.ts`; all others return 404. Build, types and tests pass. New signup works. A link crawl as guest, student and admin found no broken pages. Details in `docs/CHANGELOG.md`.
 
+### Phase 2 status (2026-11-27): done
+
+One flow on the target routes. In a browser: new signup, mock, submit, result, review, history and retake page worked. Another student gets 404 on that result and review. Section 1 and 4 file paths above describe the code before this phase; see `docs/CHANGELOG.md`.
+
 ## 6. Design and copy rules (apply to all work)
 
 | Never use | In practice |

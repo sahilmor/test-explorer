@@ -4,6 +4,27 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-27: Phase 2, one test flow
+
+New URLs: `/mocktest/[mockId]`, `/mocktest/attempt/[attemptId]/result`, `/mocktest/attempt/[attemptId]/review`.
+`T/` below means the old `app/courses/[courseId]/subjects/[subjectId]/test/`.
+
+### Moved
+| From | To |
+|---|---|
+| `app/mocktest/exam/[examId]/page.tsx` | `app/mocktest/[mockId]/page.tsx` |
+| `T/mock/[examId]/MockTestInterface.tsx` | `app/mocktest/MockTestInterface.tsx` |
+| `T/[testType]/[examId]/actions.ts` (`submitExamAction`) | `app/mocktest/actions.ts` (`submitMockTestAction(mockId, answers)`) |
+| `T/.../result/[attemptId]/page.tsx` | `app/mocktest/attempt/[attemptId]/result/page.tsx` |
+| `T/.../review/[attemptId]/page.tsx` | `app/mocktest/attempt/[attemptId]/review/page.tsx` |
+
+### Changed
+- Result and review need only the attempt ID. The `returnTo` URL parameter is gone, so links can no longer be set from the address bar.
+- `lib/routes.ts` and its test, `components/Courses/CourseTabs.tsx`, `app/dashboard/exams/page.tsx` use the new URLs.
+- Fixed: starting a test could fail when the page loaded twice at once (introduced by the one-open-attempt rule in the new database). A duplicate now counts as already started.
+
+Old URLs return 404. The hidden `components/Courses/SubjectContent.tsx` still contains an old link.
+
 ## 2026-11-27: Phase 1, hide everything outside the MVP
 
 ### Added

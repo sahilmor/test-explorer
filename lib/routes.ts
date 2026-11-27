@@ -1,17 +1,16 @@
 // The only URLs the MVP serves. Anything not listed returns 404 (see middleware.ts).
 const ID = '[^/]+'
-const attempt = `/courses/${ID}/subjects/${ID}/test/mock/${ID}`
 
 const PUBLIC = [
   '/', '/about', '/contact', '/privacy', '/terms', '/cookie-policy',
   '/login', '/signup', '/forgot-password', '/update-password',
   // These pages send logged-out visitors to login themselves
-  '/categories', `/categories/${ID}`, '/courses', `/courses/${ID}`, `/mocktest/exam/${ID}`,
+  '/categories', `/categories/${ID}`, '/courses', `/courses/${ID}`, `/mocktest/(?!attempt$)${ID}`,
 ]
 
 const SIGNED_IN = [
   '/profile', '/complete-profile',
-  `${attempt}/result/${ID}`, `${attempt}/review/${ID}`,
+  `/mocktest/attempt/${ID}/(result|review)`,
   '/dashboard', '/dashboard/exams', '/dashboard/admin',
   ...['manage-content', `subjects/${ID}/edit`, 'question-uploads', 'blueprints', 'mocktest', 'rank-prediction', 'messages']
     .map((page) => `/dashboard/admin/${page}`),

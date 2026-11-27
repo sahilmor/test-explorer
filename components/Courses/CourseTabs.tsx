@@ -19,7 +19,7 @@ export default function CourseTabs({ mocks }: { mocks: any[] }) {
               </p>
             </div>
           </div>
-          <Link href={`/mocktest/exam/${mock.id}`} className="px-6 py-3 font-bold rounded-xl text-center bg-black text-white">
+          <Link href={`/mocktest/${mock.id}`} className="px-6 py-3 font-bold rounded-xl text-center bg-black text-white">
             Start Test
           </Link>
         </li>

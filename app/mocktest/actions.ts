@@ -5,10 +5,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getKeyedQuestions } from '@/lib/db/answer-keys'
 import { scoreAnswers } from '@/lib/scoring'
 
-export async function submitExamAction(
-  examId: string,
-  courseId: string,
-  subjectId: string,
+export async function submitMockTestAction(
+  mockId: string,
   answers: Record<string, string>,
 ) {
   const supabase = await createClient()
@@ -20,7 +18,7 @@ export async function submitExamAction(
     .from('exam_attempts')
     .select('id, started_at, duration_minutes')
     .eq('user_id', user.id)
-    .eq('mock_test_id', examId)
+    .eq('mock_test_id', mockId)
     .eq('status', 'in_progress')
     .maybeSingle()
   if (!attempt) return { error: 'Attempt not found or already submitted.' }
@@ -28,11 +26,11 @@ export async function submitExamAction(
   const { data: mock } = await supabase
     .from('mock_tests')
     .select('title, course_id, marks_correct, marks_incorrect, marks_unattempted')
-    .eq('id', examId)
+    .eq('id', mockId)
     .single()
   if (!mock) return { error: 'Failed to load marking scheme.' }
 
-  const result = scoreAnswers(await getKeyedQuestions(examId), answers, {
+  const result = scoreAnswers(await getKeyedQuestions(mockId), answers, {
     correct: Number(mock.marks_correct),
     incorrect: Number(mock.marks_incorrect),
     unattempted: Number(mock.marks_unattempted),
@@ -77,8 +75,7 @@ export async function submitExamAction(
   return {
     success: true as const,
     attemptId: saved.id as string,
-    redirectUrl: `/courses/${courseId}/subjects/${subjectId}/test/mock/${examId}/result/${saved.id}`,
-    examTitle: mock.title as string,
+    title: mock.title as string,
     timeTaken,
     ...result,
     predictedRank: prediction?.approx_rank ?? null,

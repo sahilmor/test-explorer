@@ -10,7 +10,7 @@ export default async function MyExamsPage() {
 
   const { data: attempts } = await supabase
     .from('exam_attempts')
-    .select('*, mock_tests (id, title, course_id)')
+    .select('*, mock_tests (title)')
     .eq('user_id', user.id)
     .eq('status', 'completed')
     .order('completed_at', { ascending: true })
@@ -42,10 +42,8 @@ export default async function MyExamsPage() {
 
               const type = 'mock'
               const title = testData.title
-              const base = `/courses/${testData.course_id}/subjects/full-mock/test/mock/${testData.id}`
-              const returnPath = encodeURIComponent('/dashboard/exams')
-              const resultLink = `${base}/result/${attempt.id}?returnTo=${returnPath}`
-              const reviewLink = `${base}/review/${attempt.id}?returnTo=${returnPath}`
+              const resultLink = `/mocktest/attempt/${attempt.id}/result`
+              const reviewLink = `/mocktest/attempt/${attempt.id}/review`
 
               const date = new Date(attempt.started_at).toLocaleDateString('en-US', { 
                 weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' 

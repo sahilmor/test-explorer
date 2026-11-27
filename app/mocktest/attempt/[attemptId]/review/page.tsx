@@ -3,16 +3,13 @@ import { notFound, redirect } from 'next/navigation'
 import { getKeyedQuestions } from '@/lib/db/answer-keys'
 import ReviewInterface from '@/components/Courses/ReviewInterface'
 
-export default async function ReviewPage({ 
+export default async function ReviewPage({
   params,
-  searchParams
-}: { 
-  params: Promise<{ courseId: string; subjectId: string; testType: string; examId: string; attemptId: string }> 
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}: {
+  params: Promise<{ attemptId: string }>
 }) {
   const supabase = await createClient()
-  const { courseId, subjectId, testType, examId, attemptId } = await params
-  const { returnTo } = await searchParams
+  const { attemptId } = await params
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return redirect('/login')
@@ -26,21 +23,17 @@ export default async function ReviewPage({
     .eq('status', 'completed')
     .maybeSingle()
 
-  if (!attempt || attempt.mock_test_id !== examId) return notFound()
+  if (!attempt) return notFound()
 
   const examTitle = (attempt.mock_tests as any)?.title || 'Mock Test'
   const questions = await getKeyedQuestions(attempt.mock_test_id)
-
-  // Link to go back to (Result Page)
-  const defaultBack = `/courses/${courseId}/subjects/${subjectId}/test/${testType}/${examId}/result/${attemptId}`
-  const backLink = returnTo ? decodeURIComponent(returnTo as string) : defaultBack
 
   return (
     <ReviewInterface 
       examTitle={examTitle}
       questions={questions}
       userAnswers={attempt.answers || {}} 
-      backLink={backLink}
+      backLink={`/mocktest/attempt/${attemptId}/result`}
     />
   )
 }

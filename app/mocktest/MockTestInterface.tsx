@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Info, Loader2 } from 'lucide-react' 
-import { submitExamAction } from '@/app/courses/[courseId]/subjects/[subjectId]/test/[testType]/[examId]/actions' 
+import { submitMockTestAction } from './actions'
 import { InstructionStage } from '@/components/exam/stages/InstructionStage'
 import { ConsentStage } from '@/components/exam/stages/ConsentStage'
 import { ResultReportModal } from '@/components/exam/modals/ResultReportModal'
@@ -14,14 +14,12 @@ import { toast } from 'sonner'
 interface MockInterfaceProps {
   exam: any
   questions: Question[]
-  courseId: string
-  subjectId: string
-  examId: string
+  mockId: string
   user: any
 }
 
 export default function MockTestInterface({ 
-  exam, questions, courseId, subjectId, examId, user
+  exam, questions, mockId, user
 }: MockInterfaceProps) {
   const router = useRouter()
   const [stage, setStage] = useState<'instructions' | 'consent' | 'test' | 'report'>('instructions')
@@ -95,7 +93,7 @@ export default function MockTestInterface({
     setIsSubmitting(true)
 
     try {
-      const result = await submitExamAction(examId, courseId, subjectId, answers)
+      const result = await submitMockTestAction(mockId, answers)
       
       if (result && 'error' in result) {
         toast.error(result.error)
@@ -103,18 +101,12 @@ export default function MockTestInterface({
         return
       }
 
-      // 1. Construct the Review URL
-      const attemptId = result.attemptId 
-      
-      if (attemptId) {
-        const returnPath = encodeURIComponent('/dashboard')
-        const url = `/courses/${courseId}/subjects/${subjectId}/test/mock/${examId}/review/${attemptId}?returnTo=${returnPath}`
-        setReviewUrl(url)
-      }
+      // 1. Review link for the report
+      setReviewUrl(`/mocktest/attempt/${result.attemptId}/review`)
 
       // 2. Set Report Data (Including Rank Prediction)
       setReportData({
-        examTitle: result.examTitle || 'Test Result',
+        examTitle: result.title || 'Test Result',
         sections: result.sections || [],
         score: result.score ?? 0,            
         totalMarks: result.totalMarks ?? 0,
@@ -192,7 +184,7 @@ export default function MockTestInterface({
           // ✅ NEW: Pass Rank Data to Modal
           predictedRank={reportData.predictedRank}
           predictedPercentile={reportData.predictedPercentile}
-          onClose={() => router.push('/dashboard')} 
+          onClose={() => router.push('/dashboard/exams')} 
         />
       )}
     </>

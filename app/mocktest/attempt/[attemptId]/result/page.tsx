@@ -13,18 +13,13 @@ import {
   ListTodo
 } from 'lucide-react'
 
-export default async function ResultPage({ 
+export default async function ResultPage({
   params,
-  searchParams
-}: { 
-  params: Promise<{ courseId: string; subjectId: string; testType: string; examId: string; attemptId: string }> 
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}: {
+  params: Promise<{ attemptId: string }>
 }) {
   const supabase = await createClient()
-  const { examId, attemptId, courseId, subjectId, testType } = await params
-  const { returnTo } = await searchParams
-
-  const closeLink = returnTo ? decodeURIComponent(returnTo as string) : '/dashboard/exams'
+  const { attemptId } = await params
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return redirect('/login')
@@ -37,7 +32,7 @@ export default async function ResultPage({
     .eq('status', 'completed')
     .maybeSingle()
 
-  if (!attempt || attempt.mock_test_id !== examId) return notFound()
+  if (!attempt) return notFound()
 
   const mock = attempt.mock_tests as any
   const examTitle = mock?.title || 'Test Result'
@@ -74,7 +69,7 @@ export default async function ResultPage({
         
         {/* Close Button */}
         <Link 
-          href={closeLink} 
+          href="/dashboard/exams" 
           className="absolute top-6 right-6 p-2 bg-[#FF6B35] rounded-full text-white hover:bg-[#E85D2E] transition-colors z-20"
         >
           <X className="w-5 h-5" />
@@ -152,13 +147,13 @@ export default async function ResultPage({
           {/* Footer Actions */}
           <div className="flex justify-center gap-4">
             <Link 
-               href={`/mocktest/exam/${examId}`} 
+               href={`/mocktest/${attempt.mock_test_id}`} 
                className="px-8 py-3 bg-[#448AFF] text-white font-bold rounded-xl shadow-lg hover:bg-blue-600 transition-all flex items-center gap-2"
             >
               <RotateCcw className="w-4 h-4" /> Retake Test
             </Link>
             <Link 
-              href={`/courses/${courseId}/subjects/${subjectId}/test/${testType}/${examId}/review/${attemptId}`} 
+              href={`/mocktest/attempt/${attemptId}/review`} 
               className="px-8 py-3 bg-[#00C853] text-white font-bold rounded-xl shadow-lg hover:bg-green-600 transition-all flex items-center gap-2"
             >
               <ListTodo className="w-4 h-4" /> Review Solutions
