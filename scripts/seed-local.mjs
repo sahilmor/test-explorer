@@ -1,20 +1,22 @@
-// Sample data and test accounts for LOCAL Supabase only.
-// Run: node --env-file=.env.local scripts/seed-local.mjs
+// Sample NEET content, plus test accounts on LOCAL Supabase.
+// Local:  node --env-file=.env.local scripts/seed-local.mjs
+// Online: node --env-file=.env.production.local scripts/seed-local.mjs --content-only  (no accounts)
 import assert from 'node:assert/strict'
 import { createClient } from '@supabase/supabase-js'
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-assert.match(url, /^http:\/\/(127\.0\.0\.1|localhost)[:/]/, 'Refusing to seed a non-local database')
+const contentOnly = process.argv.includes('--content-only')
+if (!contentOnly) assert.match(url, /^http:\/\/(127\.0\.0\.1|localhost)[:/]/, 'Refusing to create test accounts on a non-local database')
 const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
 const ok = ({ data, error }) => { assert.ifError(error); return data }
 const add = async (table, row) => ok(await db.from(table).insert(row).select().single())
 
 // Local-only test accounts
-const accounts = [
+const accounts = contentOnly ? [] : [
   ['admin@example.test', 'Local-admin-123', 'super_admin', 'Local Admin', 'Medical'],
   ['student@example.test', 'Local-student-123', 'student', 'Asha Verma', 'Medical'],
 ]
-const existing = ok(await db.auth.admin.listUsers()).users
+const existing = accounts.length ? ok(await db.auth.admin.listUsers()).users : []
 for (const [email, password, role, name, stream] of accounts) {
   const user = existing.find((u) => u.email === email)
     ?? ok(await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name, stream } })).user
@@ -81,4 +83,4 @@ if (!ok(await db.from('courses').select('id').eq('slug', 'neet-ug')).length) {
     }
   }
 }
-console.log('Local seed ready')
+console.log(contentOnly ? 'Content ready' : 'Local seed ready')
