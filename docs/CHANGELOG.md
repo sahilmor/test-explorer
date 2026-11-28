@@ -4,6 +4,22 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-28: Removed everything outside the MVP
+
+The pages hidden in Phase 1 (404 since then) and all code only they used are deleted. Found by walking imports from every page `lib/routes.ts` allows, plus layouts, loading and error files, middleware, scripts and tests.
+
+| Removed | Count / detail |
+|---|---|
+| Hidden pages and their code | 233 source files: school dashboards (academics, people, parent, communication, evaluation, intelligence, rubrics, question bank, assessments), old admin pages (blogs, courses, exams, landing pages, schools, streams, tags, users, operations, leaderboard), blogs, faqs, library, security, getting-started, exam landing, assessments player, subject learn pages, `api/v1/health`, all of `features/`, unused components and lib modules |
+| `public/` images | 9 unused (instruction, leftman, nta, avatar and Next template SVGs). Kept `public/screens/*` |
+| Old reports and plans | 5 audit reports in the project root, 9 school-product plans in `docs/` |
+| npm packages | `@radix-ui/react-accordion`, `@radix-ui/react-avatar`, `chart.js`, `react-chartjs-2`, `lucide-react`, `react-quill-new`, `use-debounce`, `tw-animate-css`. node_modules 536 MB to 478 MB |
+| Dead code in kept files | Eight unused dropdown-menu parts; `lib/auth/roles.ts` now only `student` and `super_admin` (the database allows no others); `images.domains` for the old Supabase project in `next.config.ts` |
+
+Changed: contact and privacy pages show mor.sahil05.28@gmail.com.
+
+Checked: types (0 errors), tests, design and access checks, production build (30 routes); every allowed URL loads locally and removed ones return 404. Lint: 46 old problems remain in admin files (298 at the start of the MVP work).
+
 ## 2026-11-28: Contact details
 
 | File | Change |

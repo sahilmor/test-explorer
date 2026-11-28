@@ -21,7 +21,7 @@ Decided 2026-11-27. Based on reading the code; nothing has been run. Defaults as
 
 Before hiding the standalone admin `streams`, `courses` and `subjects` pages, confirm `manage-content` does everything they do. Keep their `actions.ts` files, which `manage-content` imports. Keep `subjects/[id]/edit`.
 
-## 2. Hide (block the URL and remove links; delete after the pilot)
+## 2. Hide (block the URL and remove links; deleted 2026-11-28, see CHANGELOG)
 
 - **School:** `features/**`, `app/assessments`, and under `app/dashboard`: `academics`, `analytics`, `announcements`, `assessments`, `assigned-assessments`, `communication`, `evaluation`, `intelligence`, `onboarding`, `parent`, `people`, `question-bank`, `rubrics`, `school-settings`, `settings`, `students`, `testimonials`
 - **School admin:** `admin/schools`, `admin/users`, `admin/operations`

@@ -28,7 +28,7 @@ export default async function ContactPage({
   const contactInfo = {
     title: "Talk to us",
     description: "Have a question about Test Explorer? We're here to help.",
-    email: "help@testexplorer.space",
+    email: "mor.sahil05.28@gmail.com",
     phone: "+91 93061 11259",
     companyName: "Test Explorer Inc."
   };
