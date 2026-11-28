@@ -69,6 +69,8 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
       : Promise.resolve({ count: 0 }),
   ])
   const lucky = confidence.levels.half.correct + confidence.levels.guess.correct
+  // Attempts from before the deck existed (no timing data) added nothing to it
+  const deckTracked = progress.first !== undefined
 
   // Kept by product decision (2026-11-27): reference figures, not real student data
   const topperScore = Math.min(maxMarks, Math.ceil(maxMarks * 0.95))
@@ -149,6 +151,8 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
             <p className="mt-1 text-[15px] leading-7 text-ink-2">
               {personal
                 ? <>You fixed {masteredNow ?? 0} {masteredNow === 1 ? 'question' : 'questions'} this round (right twice in a row). {openCards ?? 0} still to fix.</>
+                : !deckTracked
+                ? <>Tests you take from now on add their wrong answers and lucky guesses here. {openCards ?? 0} {openCards === 1 ? 'question is' : 'questions are'} waiting to be fixed.</>
                 : <>This test added {r.incorrect} wrong {r.incorrect === 1 ? 'answer' : 'answers'}{lucky ? ` and ${lucky} lucky ${lucky === 1 ? 'guess' : 'guesses'}` : ''}. {openCards ?? 0} {openCards === 1 ? 'question is' : 'questions are'} waiting to be fixed.</>}
             </p>
           </div>

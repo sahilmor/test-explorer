@@ -34,6 +34,8 @@ The differentiator: help students turn what they know into marks. Chosen from si
 
 Checked locally: a mock with tags and timing gave 9/80 with Sure 2 (50%, +3), 50-50 1 (+4), Guess 3 (33%, +2, "keep guessing"), one sure-but-wrong; 5 cards added. Mistakes mock 1 (5 questions, grouped Physics then Chemistry): 15/20, streaks moved as designed, no rank or topper shown. Mistakes mock 2: 20/20, 3 cards fixed. Weekly route: 401 without the secret, one report per week; result and weekly rows logged as skipped (WhatsApp not configured). The Cloud API request shape is covered by a test. Not tested: a real WhatsApp delivery (needs the Meta setup).
 
+Follow-up: attempts from before the deck existed no longer claim they added questions to it (checked by the presence of first-visit timing).
+
 ## 2026-11-28: Removed everything outside the MVP
 
 The pages hidden in Phase 1 (404 since then) and all code only they used are deleted. Found by walking imports from every page `lib/routes.ts` allows, plus layouts, loading and error files, middleware, scripts and tests.
