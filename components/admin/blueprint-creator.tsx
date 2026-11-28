@@ -51,7 +51,7 @@ export default function BlueprintModal({ courses, blueprint }: BlueprintModalPro
       const actionMsg = isEditMode ? "updated" : "created"
       
       if (count > 0) {
-        toast.success(`Blueprint ${actionMsg} & ${count} mock tests generated!`)
+        toast.success(`Blueprint ${actionMsg} & ${count} mock tests generated.`)
       } else {
         toast.error(`Blueprint ${actionMsg} (No available questions for new mocks)`)
       }

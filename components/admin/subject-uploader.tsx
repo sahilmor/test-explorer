@@ -35,7 +35,7 @@ export default function SubjectUploader({ streams }: { streams: any[] }) {
       if (result?.error) {
         toast.error(result.error)
       } else {
-        toast.success(`Success! Uploaded questions.`)
+        toast.success("Questions uploaded.")
         setSelectedSubject(null)
         setFileName(null)
       }

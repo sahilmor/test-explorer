@@ -37,6 +37,7 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const lastSent = useRef(JSON.stringify(resume?.answers ?? {}))
   const warned = useRef(false)
+  const hadSaveFailure = useRef(false)
 
   const statusOf = (i: number): QuestionStatus => {
     const id = questions[i].id
@@ -44,6 +45,15 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
     if (answers[id]) return mark === 'review' ? 'ans_and_review' : 'answered'
     return mark ?? 'not_visited'
   }
+
+  // Coming back to an unfinished attempt. Deferred so the page-wide Toaster is listening first.
+  useEffect(() => {
+    if (!resume) return
+    const kept = Object.keys(resume.answers).length
+    const t = setTimeout(() => toast.info(`Resumed your test. ${kept} ${kept === 1 ? 'answer is' : 'answers are'} saved.`))
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Timer: counts down to a fixed deadline, so background tabs do not drift
   useEffect(() => {
@@ -56,8 +66,10 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
 
   useEffect(() => {
     if (stage !== 'test') return
-    if (timeLeft === 0) handleSubmit()
-    else if (timeLeft <= 300 && !warned.current) {
+    if (timeLeft === 0) {
+      if (submitRetry === 0) toast.warning('Time is up. Submitting your answers.')
+      handleSubmit()
+    } else if (timeLeft <= 300 && !warned.current) {
       warned.current = true
       toast.warning('5 minutes left')
     }
@@ -74,11 +86,17 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
 
     const failed = () => {
       lastSent.current = ''
+      hadSaveFailure.current = true
       setSaveState('retrying')
       setTimeout(() => setSaveRetry((n) => n + 1), RETRY_MS)
     }
+    const saved = () => {
+      if (hadSaveFailure.current) toast.success('Connection back. Your answers are saved.')
+      hadSaveFailure.current = false
+      setSaveState('saved')
+    }
     saveAnswersAction(mockId, answers)
-      .then(({ saved }) => (saved ? setSaveState('saved') : failed()))
+      .then((res) => (res.saved ? saved() : failed()))
       .catch(failed)
   }, [stage, answers, saveRetry, mockId])
 
@@ -143,6 +161,7 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
         setIsSubmitting(false)
         return
       }
+      toast.success('Test submitted.')
       router.replace(`/mocktest/attempt/${result.attemptId}/result`)
     } catch {
       toast.error('Could not submit. Check your connection.')

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import { signup } from '@/app/auth/actions'
 import AuthShell from '@/components/auth/AuthShell'
 import ProfileFields from '@/components/forms/profile-fields'
@@ -27,6 +28,7 @@ export default function SignupForm({ redirectTo, prefilledEmail }: SignupFormPro
         setError(result.error)
         setLoading(false)
       } else if (result?.redirectUrl) {
+        toast.success('Account created. Welcome to Test Explorer.')
         router.push(result.redirectUrl)
         router.refresh()
       }

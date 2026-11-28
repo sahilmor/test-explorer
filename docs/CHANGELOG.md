@@ -4,6 +4,21 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-28: Toasts across the product
+
+Sonner was already installed and mounted once in `app/layout.tsx` (themed in `components/ui/sonner.tsx`). Admin pages, profile, complete-profile, logout and test-screen errors already used it. Filled the gaps:
+
+### Changed
+| File | Change |
+|---|---|
+| `app/login/page.tsx` | "Logged in." on success |
+| `components/auth/SignupForm.tsx` | "Account created. Welcome to Test Explorer." on success |
+| `app/update-password/page.tsx` | "Password updated." on success |
+| `app/mocktest/MockTestInterface.tsx` | Toasts for resuming an unfinished attempt (with saved answer count), time up, saving working again after a failure, and test submitted. The resume toast waits one tick, since the page-wide Toaster starts listening after the page's own effects |
+| `components/admin/{blueprint-creator,csv-upload-modal,rank-uploader,subject-uploader}.tsx` | Toast copy without "Success!" and exclamation marks |
+
+Kept as they were: form errors on login, signup and the password pages stay next to the form, where they remain visible while the user fixes the input. The contact page keeps its inline thank-you.
+
 ## 2026-11-28: Phase 5, pilot readiness
 
 ### Added

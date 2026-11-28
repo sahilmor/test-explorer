@@ -50,7 +50,7 @@ export default function RankUploader({ streams }: { streams: any[] }) {
       if (res.error) {
         toast.error(res.error)
       } else {
-        toast.success(`Success! Uploaded ${res.count} rank ranges.`)
+        toast.success(`Uploaded ${res.count} rank ranges.`)
         setSelectedCourse(null)
         clearFile()
       }

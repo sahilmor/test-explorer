@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import { login } from '@/app/auth/actions'
 import AuthShell from '@/components/auth/AuthShell'
 import PasswordField from '@/components/forms/password-field'
@@ -23,6 +24,7 @@ export default function LoginPage() {
       setError(result.error || 'Login failed')
       setLoading(false)
     } else if (result?.redirectUrl) {
+      toast.success('Logged in.')
       router.push(result.redirectUrl)
       router.refresh()
     }

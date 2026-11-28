@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 import AuthShell from '@/components/auth/AuthShell'
 import PasswordField from '@/components/forms/password-field'
@@ -19,6 +20,7 @@ export default function UpdatePasswordPage() {
       setError(error.message)
       setLoading(false)
     } else {
+      toast.success('Password updated.')
       router.push('/dashboard')
     }
   }

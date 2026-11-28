@@ -32,7 +32,7 @@ export default function CsvUploadModal({
       
       await uploadQuestionBankAction(formData)
       
-      toast.success("Questions added to pool successfully!")
+      toast.success("Questions added to the pool.")
       setIsOpen(false)
       setFileName(null) // Reset on success
     } catch (error) {
