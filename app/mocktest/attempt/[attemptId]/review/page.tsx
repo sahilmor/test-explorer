@@ -1,13 +1,12 @@
-import { createClient } from '@/lib/supabase/server'
+import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
 import { getKeyedQuestions } from '@/lib/db/answer-keys'
 import ReviewInterface from '@/components/Courses/ReviewInterface'
 
-export default async function ReviewPage({
-  params,
-}: {
-  params: Promise<{ attemptId: string }>
-}) {
+export const metadata: Metadata = { title: 'Review answers' }
+
+export default async function ReviewPage({ params }: { params: Promise<{ attemptId: string }> }) {
   const supabase = await createClient()
   const { attemptId } = await params
 
@@ -22,17 +21,13 @@ export default async function ReviewPage({
     .eq('user_id', user.id)
     .eq('status', 'completed')
     .maybeSingle()
-
   if (!attempt) return notFound()
 
-  const examTitle = (attempt.mock_tests as any)?.title || 'Mock Test'
-  const questions = await getKeyedQuestions(attempt.mock_test_id)
-
   return (
-    <ReviewInterface 
-      examTitle={examTitle}
-      questions={questions}
-      userAnswers={attempt.answers || {}} 
+    <ReviewInterface
+      examTitle={(attempt.mock_tests as unknown as { title: string } | null)?.title || 'Mock test'}
+      questions={await getKeyedQuestions(attempt.mock_test_id)}
+      userAnswers={attempt.answers || {}}
       backLink={`/mocktest/attempt/${attemptId}/result`}
     />
   )

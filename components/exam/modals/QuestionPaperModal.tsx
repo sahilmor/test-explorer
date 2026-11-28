@@ -1,39 +1,37 @@
-import { X } from 'lucide-react'
-import { Question } from '../types'
+import { ExamDialog } from '../ExamDialog'
+import { STATUS } from '../format'
+import type { Question, QuestionStatus, Section } from '../types'
 
-export const QuestionPaperModal = ({ questions, onClose }: { questions: Question[], onClose: () => void }) => {
+interface Props {
+  questions: Question[]
+  sections: Section[]
+  statusOf: (i: number) => QuestionStatus
+  onJump: (index: number) => void
+  onClose: () => void
+}
+
+export function QuestionPaperModal({ questions, sections, statusOf, onJump, onClose }: Props) {
   return (
-    <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-white w-full max-w-5xl h-[90vh] flex flex-col rounded shadow-2xl relative overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-300 bg-gray-50/50">
-           <h2 className="text-2xl font-normal text-black">Question Paper</h2>
-           <button onClick={onClose} className="p-1 hover:bg-gray-200 rounded-full text-black transition-colors">
-             <X size={24} />
-           </button>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-0">
-           {questions.map((q, idx) => (
-             <div key={q.id} className="border-b border-gray-300 py-6 last:border-0 first:pt-0">
-                <div className="flex gap-3 text-black text-sm leading-relaxed">
-                   <span className="font-bold whitespace-nowrap pt-0.5">Q.{idx + 1}:</span>
-                   <div className="font-medium">
-                     {/* Render direction if present */}
-                     {q.direction && (
-                       <div className="mb-2 italic text-gray-700 bg-gray-50 p-2 border-l-2 border-gray-300">
-                         <span className="font-bold not-italic text-black text-xs block mb-1">Direction:</span>
-                         {q.direction}
-                       </div>
-                     )}
-                     {q.text}
-                   </div>
-                </div>
-             </div>
-           ))}
-        </div>
-      </div>
-    </div>
+    <ExamDialog title="Question paper" onClose={onClose} wide>
+      {sections.map((section) => (
+        <section key={section.subject} className="mb-6 last:mb-0">
+          {sections.length > 1 && <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-3">{section.subject}</h3>}
+          <ol className="divide-y divide-line rounded-md border border-line">
+            {questions.slice(section.start, section.end + 1).map((q, k) => {
+              const i = section.start + k
+              return (
+                <li key={q.id}>
+                  <button type="button" onClick={() => onJump(i)} className="flex w-full gap-3 px-4 py-3 text-left hover:bg-surface-2">
+                    <span className="w-8 shrink-0 text-sm font-semibold tabular-nums text-ink-3">{i + 1}</span>
+                    <span className="line-clamp-2 flex-1 font-serif text-[15px] leading-6">{q.text}</span>
+                    <span className="hidden shrink-0 text-xs text-ink-3 sm:block">{STATUS[statusOf(i)].label}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      ))}
+    </ExamDialog>
   )
 }

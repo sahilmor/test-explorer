@@ -3,7 +3,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Plus, X, Save, Layers, BookOpen, Loader2, Pencil } from 'lucide-react'
 import { createBlueprintAction, updateBlueprintAction } from '@/app/dashboard/admin/blueprints/actions'
 import { toast } from 'sonner'
 
@@ -77,40 +76,38 @@ export default function BlueprintModal({ courses, blueprint }: BlueprintModalPro
       {isEditMode ? (
         <button 
           onClick={() => setIsOpen(true)}
-          className="p-2 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
+          className="p-2 text-ink-2 hover:bg-surface-2 rounded-lg "
           title="Edit Blueprint"
         >
-          <Pencil className="w-4 h-4" />
+          Edit
         </button>
       ) : (
         <button 
           onClick={() => setIsOpen(true)}
-          className="bg-black text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-gray-800 transition-all shadow-lg"
+          className="bg-brand text-brand-ink px-5 py-2.5 rounded-md font-bold flex items-center gap-2 hover:bg-brand-strong shadow-lg"
         >
-          <Plus className="w-4 h-4" /> Create Blueprint
+           Create Blueprint
         </button>
       )}
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in">
-          <div className="bg-white w-full max-w-2xl rounded-3xl p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 ">
+          <div className="bg-surface w-full max-w-2xl rounded-lg p-8 shadow-lg relative max-h-[90vh] overflow-y-auto">
             
             <button 
               onClick={() => setIsOpen(false)} 
               disabled={loading} // Prevent closing while loading
-              className="absolute top-6 right-6 p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition-colors disabled:opacity-50"
-            >
-              <X className="w-4 h-4" />
-            </button>
+              className="btn btn-ghost btn-sm absolute top-6 right-6"
+            >Close</button>
 
-            <h2 className="text-2xl font-black text-gray-900 mb-6">
+            <h2 className="text-2xl font-bold text-ink mb-6">
               {isEditMode ? 'Edit Blueprint' : 'New Mock Pattern'}
             </h2>
 
             <form onSubmit={handleFormSubmit} className="space-y-6">
               
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">Select Course (Exam)</label>
+                <label className="block text-sm font-bold text-ink-2 mb-2">Select Course (Exam)</label>
                 <div className="relative">
                   <select 
                     name="course_id" 
@@ -118,78 +115,78 @@ export default function BlueprintModal({ courses, blueprint }: BlueprintModalPro
                     value={selectedCourseId}
                     onChange={(e) => setSelectedCourseId(e.target.value)}
                     disabled={isEditMode || loading} 
-                    className="w-full appearance-none px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:ring-2 focus:ring-black outline-none font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="w-full appearance-none px-4 py-3 rounded-md border border-line bg-surface-2 focus:ring-2 focus:ring-black outline-none font-medium disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <option value="">-- Choose Course --</option>
                     {courses.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
                   </select>
-                  <Layers className="absolute right-4 top-3.5 w-4 h-4 text-gray-400 pointer-events-none" />
+                  
                 </div>
-                {isEditMode && <p className="text-xs text-gray-400 mt-1 ml-1">Course cannot be changed while editing.</p>}
+                {isEditMode && <p className="text-xs text-ink-3 mt-1 ml-1">Course cannot be changed while editing.</p>}
               </div>
 
               {selectedCourseId && (
-                <div className="animate-in slide-in-from-top-4 fade-in duration-300 space-y-6">
+                <div className="slide-in- space-y-6">
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-bold text-gray-700 mb-1">Blueprint Title</label>
+                      <label className="block text-sm font-bold text-ink-2 mb-1">Blueprint Title</label>
                       <input 
                         name="title" 
                         defaultValue={blueprint?.title || ''}
                         placeholder="e.g. JEE Main Full Syllabus" 
                         required 
                         disabled={loading}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-black outline-none disabled:bg-gray-50 disabled:text-gray-400" 
+                        className="w-full px-4 py-3 rounded-md border border-line focus:ring-2 focus:ring-black outline-none disabled:bg-surface-2 disabled:text-ink-3" 
                       />
                     </div>
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                       <div>
-                        <label className="block text-xs font-bold text-gray-700 mb-1">Duration (mins)</label>
+                        <label className="block text-xs font-bold text-ink-2 mb-1">Duration (mins)</label>
                         <input 
                           name="duration" 
                           type="number" 
                           required
                           disabled={loading}
                           defaultValue={blueprint?.total_duration_minutes || 60}
-                          className="w-full border rounded p-2 text-sm disabled:bg-gray-50"
+                          className="w-full border rounded p-2 text-sm disabled:bg-surface-2"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-gray-700 mb-1">Total Marks</label>
+                        <label className="block text-xs font-bold text-ink-2 mb-1">Total Marks</label>
                         <input 
                           name="marks" 
                           type="number" 
                           required
                           disabled={loading}
                           defaultValue={blueprint?.total_marks || 100}
-                          className="w-full border rounded p-2 text-sm disabled:bg-gray-50"
+                          className="w-full border rounded p-2 text-sm disabled:bg-surface-2"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-green-700 mb-1">Correct (+)</label>
+                        <label className="block text-xs font-bold text-brand mb-1">Correct (+)</label>
                         <input 
                           name="marks_correct" 
                           type="number" 
                           step="0.25"
                           disabled={loading}
                           defaultValue={4}
-                          className="w-full border border-green-200 bg-green-50 rounded p-2 text-sm"
+                          className="w-full border border-brand bg-brand-soft rounded p-2 text-sm"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-bold text-red-700 mb-1">Incorrect (-)</label>
+                        <label className="block text-xs font-bold text-danger mb-1">Incorrect (-)</label>
                         <input 
                           name="marks_incorrect" 
                           type="number" 
                           step="0.25"
                           disabled={loading}
                           defaultValue={-1}
-                          className="w-full border border-red-200 bg-red-50 rounded p-2 text-sm"
+                          className="w-full border border-danger bg-danger-soft rounded p-2 text-sm"
                         />
                       </div>
                     </div>
@@ -197,20 +194,20 @@ export default function BlueprintModal({ courses, blueprint }: BlueprintModalPro
                     <input type="hidden" name="marks_unattempted" value="0" />
                   </div>
 
-                  <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100">
-                    <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-                      <BookOpen className="w-4 h-4" /> Question Distribution
+                  <div className="bg-surface-2 p-6 rounded-lg border border-line">
+                    <h3 className="font-bold text-ink mb-4 flex items-center gap-2">
+                       Question Distribution
                     </h3>
                     
                     {subjects.length === 0 ? (
-                      <p className="text-sm text-gray-500 italic">No subjects found in this course.</p>
+                      <p className="text-sm text-ink-2 italic">No subjects found in this course.</p>
                     ) : (
                       <div className="space-y-3">
                         {subjects.map((sub: any) => (
-                          <div key={sub.id} className="flex items-center justify-between bg-white p-3 rounded-xl border border-gray-200 shadow-sm">
-                            <span className="font-bold text-gray-700 text-sm">{sub.title}</span>
+                          <div key={sub.id} className="flex items-center justify-between bg-surface p-3 rounded-md border border-line shadow-sm">
+                            <span className="font-bold text-ink-2 text-sm">{sub.title}</span>
                             <div className="flex items-center gap-2">
-                              <span className="text-xs text-gray-400 font-bold uppercase">Questions:</span>
+                              <span className="text-xs text-ink-3 font-bold uppercase">Questions:</span>
                               <input 
                                 type="number" 
                                 name={`subject_count_${sub.id}`} 
@@ -218,7 +215,7 @@ export default function BlueprintModal({ courses, blueprint }: BlueprintModalPro
                                 placeholder="0"
                                 min="0"
                                 disabled={loading}
-                                className="w-20 px-2 py-1.5 rounded-lg border border-gray-300 text-center font-bold focus:ring-2 focus:ring-black outline-none disabled:bg-gray-100"
+                                className="w-20 px-2 py-1.5 rounded-lg border border-line text-center font-bold focus:ring-2 focus:ring-black outline-none disabled:bg-surface-2"
                               />
                             </div>
                           </div>
@@ -230,16 +227,16 @@ export default function BlueprintModal({ courses, blueprint }: BlueprintModalPro
                   <button 
                     type="submit" 
                     disabled={loading}
-                    className="w-full py-4 bg-black text-white font-bold rounded-xl hover:bg-gray-800 transition-all flex items-center justify-center gap-2 shadow-xl disabled:opacity-70 disabled:cursor-not-allowed"
+                    className="w-full py-4 bg-brand text-brand-ink font-bold rounded-md hover:bg-brand-strong flex items-center justify-center gap-2 shadow-lg disabled:opacity-70 disabled:cursor-not-allowed"
                   >
                     {loading ? (
                       <>
-                        <Loader2 className="w-5 h-5 animate-spin" />
+                        
                         <span>Generating Mocks...</span>
                       </>
                     ) : (
                       <>
-                        <Save className="w-5 h-5" />
+                        
                         <span>{isEditMode ? 'Update & Auto-Generate' : 'Save & Auto-Generate'}</span>
                       </>
                     )}

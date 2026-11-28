@@ -237,12 +237,12 @@ async function generateBulkMocks(
         title: mockTitle,
         description: `Full syllabus mock generated from ${blueprint.title}.`,
         course_id: blueprint.course_id,
-        subject_id: null, // ✅ NULL = Exam-Wise Mock (Critical for architecture)
+        subject_id: null, // NULL = Exam-Wise Mock (Critical for architecture)
         
         duration_minutes: blueprint.total_duration_minutes,
         total_marks: blueprint.total_marks,
         
-        // ✅ Marking Scheme
+        // Marking Scheme
         marks_correct: markingScheme.marks_correct,
         marks_incorrect: markingScheme.marks_incorrect,
         marks_unattempted: markingScheme.marks_unattempted,
@@ -268,9 +268,11 @@ async function generateBulkMocks(
       const selectedIds = pool.splice(0, item.question_count)
       
       if (selectedIds.length > 0) {
-        const links = selectedIds.map(qid => ({
+        // position keeps blueprint subject order on the test screen
+        const links = selectedIds.map((qid, k) => ({
           mock_test_id: mockTest.id,
-          question_id: qid
+          question_id: qid,
+          position: allQuestionsForMock.length + k + 1,
         }))
         allQuestionsForMock = [...allQuestionsForMock, ...links]
       }

@@ -1,83 +1,41 @@
-import { createClient } from '@/lib/supabase/server'
-import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft, ArrowUpRight, BookOpen } from 'lucide-react'
+import { notFound } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
 
-export default async function CategoryExamsPage({ 
-  params
-}: { 
-  params: Promise<{ categoryId: string }>
-}) {
+export default async function CategoryExamsPage({ params }: { params: Promise<{ categoryId: string }> }) {
   const supabase = await createClient()
   const { categoryId } = await params
 
-  // 1. Fetch Category Info
   const { data: category } = await supabase
     .from('categories')
-    .select('*')
+    .select('title, description, courses (id, title, description, is_published)')
     .eq('id', categoryId)
-    .single()
-
+    .maybeSingle()
   if (!category) return notFound()
-
-  // 2. Fetch Exams (Courses) in this Category
-  const { data: exams } = await supabase
-    .from('courses')
-    .select('*')
-    .eq('category_id', categoryId)
-    .eq('is_published', true)
+  const exams = (category.courses ?? []).filter((c) => c.is_published)
 
   return (
-    <div className="min-h-screen bg-white">
-      <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-100">
-        <div className="container mx-auto px-6 h-16 flex items-center gap-4">
-          <Link href="/categories" className="flex items-center gap-2 text-sm font-bold text-gray-500 hover:text-black transition-colors">
-            <ArrowLeft className="w-4 h-4" /> Back to Streams
-          </Link>
-        </div>
-      </header>
+    <div className="page py-10 sm:py-14">
+      <nav aria-label="Breadcrumb" className="text-sm text-ink-3">
+        <Link href="/categories" className="hover:text-ink">Exams</Link> <span aria-hidden="true">/</span> <span className="text-ink-2">{category.title}</span>
+      </nav>
+      <h1 className="heading mt-4 text-3xl sm:text-4xl">{category.title}</h1>
+      {category.description && <p className="mt-3 max-w-2xl text-ink-2">{category.description}</p>}
 
-      <main className="container mx-auto px-6 py-12 max-w-5xl">
-        <div className="mb-12">
-          <span className="text-sm font-bold text-blue-600 uppercase tracking-widest mb-2 block">
-            {category.title}
-          </span>
-          <h1 className="text-4xl md:text-6xl font-black text-gray-900 tracking-tight">
-            Select an Exam
-          </h1>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {(!exams || exams.length === 0) ? (
-            <div className="p-8 border-2 border-dashed border-gray-200 rounded-2xl text-center text-gray-400 font-medium">
-              No exams found in this category yet.
-            </div>
-          ) : (
-            exams.map((exam) => (
-              <Link 
-                key={exam.id}
-                href={`/courses/${exam.id}`} 
-                className="group block relative"
-              >
-                <div className="relative z-10 p-8 rounded-4xl border-2 border-black bg-white transition-all hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-                  <div className="flex justify-between items-start mb-6">
-                    <div className="bg-blue-50 text-blue-700 p-3 rounded-xl">
-                      <BookOpen className="w-6 h-6" />
-                    </div>
-                    <ArrowUpRight className="w-6 h-6 text-gray-300 group-hover:text-black transition-colors" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-gray-900 mb-2">{exam.title}</h3>
-                  <p className="text-gray-500 font-medium text-sm line-clamp-2">{exam.description}</p>
-                  
-                  <span className="mt-4 inline-block text-xs font-bold text-blue-600 group-hover:underline">
-                    View Exam Details →
-                  </span>
-                </div>
-              </Link>
-            ))
-          )}
-        </div>
-      </main>
+      <ul className="mt-8 divide-y divide-line border-y border-line">
+        {exams.map((exam) => (
+          <li key={exam.id}>
+            <Link href={`/courses/${exam.id}`} className="flex items-center gap-4 py-4 hover:bg-surface-2 sm:px-2">
+              <div className="min-w-0 flex-1">
+                <p className="font-serif text-xl font-semibold">{exam.title}</p>
+                {exam.description && <p className="mt-1 line-clamp-2 text-sm text-ink-2">{exam.description}</p>}
+              </div>
+              <span className="btn btn-secondary btn-sm shrink-0">View mocks</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {exams.length === 0 && <p className="mt-6 text-ink-3">No exams in this category yet.</p>}
     </div>
   )
 }

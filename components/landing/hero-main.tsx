@@ -1,75 +1,48 @@
-import { createClient } from '@/lib/supabase/server'
-import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Layers } from "lucide-react";
-import * as LucideIcons from 'lucide-react' // Import all icons for dynamic mapping
-import { Button } from '../ui/button';
-import CategoryGrid from '../categories/category-grid';
+import Image from 'next/image'
+import Link from 'next/link'
 
-export default async function HeroMain() {
-  const supabase = await createClient()
-
-  // 1. Fetch Categories (sorted by order_index)
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('*')
-    .order('order_index')
-    // Optional: .limit(3) or .limit(6) if you only want to show a few in the hero
+export default function HeroMain({ signedIn }: { signedIn: boolean }) {
+  const facts = [['180', 'Questions'], ['3 h', 'Duration'], ['720', 'Max marks'], ['+4 / −1', 'Marking']]
 
   return (
-    <section className="relative pt-20 pb-12 overflow-hidden bg-white">
-      {/* Background Blobs */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full max-w-7xl opacity-30 pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob" />
-        <div className="absolute top-20 right-10 w-72 h-72 bg-blue-300 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000" />
-      </div>
-
-      <div className="container mx-auto px-4 relative z-10">
-        
-        {/* --- Hero Content --- */}
-        <div className="text-center mb-16">
-          {/* Badge */}
-          <div className="inline-flex items-center gap-2 bg-white border border-gray-200 rounded-full px-4 py-1.5 shadow-sm mb-8 hover:scale-105 transition-transform cursor-default">
-            <span className="flex h-2 w-2 rounded-full bg-blue-600 animate-pulse"></span>
-            <span className="text-sm font-bold text-gray-700">#1 Platform for Exam Prep</span>
-          </div>
-
-          {/* Headline */}
-          <h1 className="text-6xl md:text-8xl font-black tracking-tight text-gray-900 mb-6 leading-tight">
-            Ace Your Entrance Exams <br />
-            <span className="text-transparent bg-clip-text bg-linear-to-r from-blue-600 via-purple-600 to-pink-600">
-              Without the Stress.
-            </span>
+    <section className="overflow-hidden border-b border-line">
+      <div className="page grid items-center gap-14 py-14 sm:py-20 lg:grid-cols-[1fr_1.12fr] lg:py-24">
+        <div>
+          <p className="eyebrow">NEET UG mock test series</p>
+          <h1 className="display mt-5 text-[2.75rem] sm:text-6xl lg:text-[4.1rem]">
+            Sit a full NEET mock <em className="font-medium text-brand">before</em> the real one.
           </h1>
-
-          <p className="text-xl md:text-2xl text-gray-500 max-w-2xl mx-auto mb-10 font-medium leading-relaxed">
-            Unlimited mock tests, AI-driven analytics, and a community that actually helps you study.
+          <p className="mt-6 max-w-xl text-lg leading-8 text-ink-2">
+            The same number of questions, the same timer and the same marking as exam day. Your score arrives the moment you submit, with every mark accounted for.
           </p>
-
-          {/* Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-            <Link 
-              href="/signup" 
-              className="w-full sm:w-auto px-8 py-4 bg-gray-900 text-white rounded-full font-bold text-lg hover:bg-gray-800 transition-all hover:scale-105 shadow-xl shadow-gray-200 flex items-center justify-center gap-2"
-            >
-              Start Practicing Free <ArrowRight className="w-5 h-5" />
-            </Link>
-            <Link 
-              href="#features" 
-              className="w-full sm:w-auto px-8 py-4 bg-white text-gray-900 border border-gray-200 rounded-full font-bold text-lg hover:bg-gray-50 transition-all hover:border-gray-300"
-            >
-              How it works
-            </Link>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <Link href={signedIn ? '/categories' : '/signup'} className="btn btn-primary btn-lg px-7">Start a free mock</Link>
+            <Link href="#paper" className="btn btn-secondary btn-lg">See the paper</Link>
           </div>
 
-          {/* Social Proof */}
-          <div className="flex items-center justify-center gap-8 text-sm font-bold text-gray-400 grayscale opacity-70 mb-16">
-            <span>TRUSTED BY 100+ SCHOOLS</span>
+          <div className="card-flat mt-10 max-w-lg overflow-hidden">
+            <p className="border-b border-dashed border-line-strong bg-paper px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">NEET UG paper</p>
+            <dl className="grid grid-cols-4 divide-x divide-line">
+              {facts.map(([value, label]) => (
+                <div key={label} className="px-2 py-3 text-center sm:px-3">
+                  <dd className="whitespace-nowrap font-serif text-xl font-semibold tabular-nums sm:text-2xl">{value}</dd>
+                  <dt className="mt-0.5 text-xs text-ink-3">{label}</dt>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
 
-        {/* --- Categories Grid (Dynamic) --- */}
-       {/* <CategoryGrid categories={categories}/> */}
+        <figure>
+          <div className="relative">
+            <div aria-hidden="true" className="absolute inset-0 translate-x-3 translate-y-3 rounded-lg bg-deep sm:translate-x-5 sm:translate-y-5" />
+            <div className="relative overflow-hidden rounded-lg border border-line-strong bg-surface shadow-card">
+              <Image src="/screens/test-screen.png" alt="The Test Explorer test screen: a question with four options, the timer and the question palette" width={800} height={500} priority className="h-auto w-full" />
+            </div>
+          </div>
+          <figcaption className="mt-9 text-sm text-ink-3">The actual test screen, mid-mock.</figcaption>
+        </figure>
       </div>
     </section>
-  );
+  )
 }

@@ -13,9 +13,9 @@ export async function updateProfileAction(formData: FormData) {
 
   const fullName = formData.get('fullName') as string
   const phone = formData.get('phone') as string
-  const address = formData.get('address') as string
   const state = formData.get('state') as string
   const city = formData.get('city') as string
+  const stream = formData.get('stream') as string
   
   // Update Profile
   const { error } = await supabase
@@ -25,6 +25,7 @@ export async function updateProfileAction(formData: FormData) {
       phone: phone,
       state: state,
       city: city,
+      stream: stream,
       updated_at: new Date().toISOString()
     })
     .eq('id', user.id)

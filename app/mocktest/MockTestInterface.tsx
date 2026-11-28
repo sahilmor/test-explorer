@@ -1,79 +1,97 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Info, Loader2 } from 'lucide-react' 
+import Link from 'next/link'
+import { toast } from 'sonner'
 import { saveAnswersAction, startMockAction, submitMockTestAction } from './actions'
-import { InstructionStage } from '@/components/exam/stages/InstructionStage'
-import { ConsentStage } from '@/components/exam/stages/ConsentStage'
-import { ResultReportModal } from '@/components/exam/modals/ResultReportModal'
+import { StartStage } from '@/components/exam/stages/StartStage'
 import { TestStage } from '@/components/exam/stages/TestStage'
-import { Question } from '@/components/exam/types'
-import { toast } from 'sonner' 
+import { sectionsOf } from '@/components/exam/format'
+import type { ExamData, Question, QuestionStatus, SaveState } from '@/components/exam/types'
 
 interface MockInterfaceProps {
-  exam: any
+  exam: ExamData
   questions: Question[]
   mockId: string
-  user: any
+  candidate: string
   resume: { secondsLeft: number; answers: Record<string, string> } | null
 }
 
 const RETRY_MS = 5000
-const answeredStatus = (answers: Record<string, string>) =>
-  Object.fromEntries(Object.keys(answers).map(id => [id, 'answered']))
+type Mark = 'not_answered' | 'review'
 
-export default function MockTestInterface({ 
-  exam, questions, mockId, user, resume
-}: MockInterfaceProps) {
+export default function MockTestInterface({ exam, questions, mockId, candidate, resume }: MockInterfaceProps) {
   const router = useRouter()
-  const [stage, setStage] = useState<'instructions' | 'consent' | 'test' | 'report'>(resume ? 'test' : 'instructions')
+  const sections = useMemo(() => sectionsOf(questions), [questions])
+  const [stage, setStage] = useState<'start' | 'test'>(resume ? 'test' : 'start')
+  const [starting, setStarting] = useState(false)
   const [timeLeft, setTimeLeft] = useState(resume?.secondsLeft ?? exam.duration_minutes * 60)
-  const [currentQIndex, setCurrentQIndex] = useState(0)
-  const [answers, setAnswers] = useState<Record<string, string>>(resume?.answers ?? {}) 
-  const [questionStatus, setQuestionStatus] = useState<Record<string, string>>(() => answeredStatus(resume?.answers ?? {})) 
-  const [unsaved, setUnsaved] = useState(false)
+  const [index, setIndex] = useState(0)
+  const [answers, setAnswers] = useState<Record<string, string>>(resume?.answers ?? {})
+  // Only what answers cannot tell us: visited and marked for review
+  const [marks, setMarks] = useState<Record<string, Mark>>(() => (questions[0] ? { [questions[0].id]: 'not_answered' } : {}))
+  const [saveState, setSaveState] = useState<SaveState>('saved')
   const [saveRetry, setSaveRetry] = useState(0)
   const [submitRetry, setSubmitRetry] = useState(0)
-  const lastSent = useRef(JSON.stringify(resume?.answers ?? {}))
-  const [reportData, setReportData] = useState<any>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const lastSent = useRef(JSON.stringify(resume?.answers ?? {}))
+  const warned = useRef(false)
 
-  const [reviewUrl, setReviewUrl] = useState<string | undefined>(undefined)
+  const statusOf = (i: number): QuestionStatus => {
+    const id = questions[i].id
+    const mark = marks[id]
+    if (answers[id]) return mark === 'review' ? 'ans_and_review' : 'answered'
+    return mark ?? 'not_visited'
+  }
 
-  // -- Timer: counts down to a fixed deadline, so background tabs do not drift --
+  // Timer: counts down to a fixed deadline, so background tabs do not drift
   useEffect(() => {
     if (stage !== 'test') return
     const deadline = Date.now() + timeLeft * 1000
-    const timer = setInterval(() => {
-      setTimeLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)))
-    }, 500)
+    const timer = setInterval(() => setTimeLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 500)
     return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage])
 
-  // Runs in a fresh render, so it submits the current answers
   useEffect(() => {
-    if (stage === 'test' && timeLeft === 0) handleSubmit()
+    if (stage !== 'test') return
+    if (timeLeft === 0) handleSubmit()
+    else if (timeLeft <= 300 && !warned.current) {
+      warned.current = true
+      toast.warning('5 minutes left')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, timeLeft, submitRetry])
 
-  // -- Save every change, and retry while saving fails --
+  // Save every change, and retry while saving fails
   useEffect(() => {
     if (stage !== 'test') return
     const snapshot = JSON.stringify(answers)
     if (snapshot === lastSent.current) return
     lastSent.current = snapshot
+    setSaveState((s) => (s === 'retrying' ? s : 'saving'))
 
     const failed = () => {
       lastSent.current = ''
-      setUnsaved(true)
-      setTimeout(() => setSaveRetry(n => n + 1), RETRY_MS)
+      setSaveState('retrying')
+      setTimeout(() => setSaveRetry((n) => n + 1), RETRY_MS)
     }
     saveAnswersAction(mockId, answers)
-      .then(({ saved }) => saved ? setUnsaved(false) : failed())
+      .then(({ saved }) => (saved ? setSaveState('saved') : failed()))
       .catch(failed)
-  }, [stage, answers, saveRetry])
+  }, [stage, answers, saveRetry, mockId])
+
+  // Warn before leaving only when something is not saved
+  useEffect(() => {
+    if (saveState === 'saved') return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [saveState])
 
   const handleStart = async () => {
+    setStarting(true)
     try {
       const started = await startMockAction(mockId)
       if ('error' in started) {
@@ -82,91 +100,64 @@ export default function MockTestInterface({
       }
       lastSent.current = JSON.stringify(started.answers)
       setAnswers(started.answers)
-      setQuestionStatus(answeredStatus(started.answers))
       setTimeLeft(started.secondsLeft)
       setStage('test')
     } catch {
       toast.error('Could not start the test. Check your connection.')
+    } finally {
+      setStarting(false)
     }
   }
 
-  // -- Handlers --
-  const handleAnswer = (qId: string, optId: string) => {
-    setAnswers(prev => ({ ...prev, [qId]: optId }))
+  const goTo = (i: number) => {
+    if (i < 0 || i >= questions.length) return
+    const id = questions[i].id
+    setMarks((m) => (m[id] ? m : { ...m, [id]: 'not_answered' }))
+    setIndex(i)
   }
 
+  const current = questions[index]
+  const handleAnswer = (questionId: string, optionId: string) => setAnswers((a) => ({ ...a, [questionId]: optionId }))
   const handleSaveNext = () => {
-    const isAnswered = !!answers[questions[currentQIndex].id]
-    setQuestionStatus(prev => ({ ...prev, [questions[currentQIndex].id]: isAnswered ? 'answered' : 'not_answered' }))
-    if (currentQIndex < questions.length - 1) setCurrentQIndex(prev => prev + 1)
+    setMarks((m) => ({ ...m, [current.id]: 'not_answered' }))
+    goTo(index + 1)
   }
-
   const handleReviewNext = () => {
-    const isAnswered = !!answers[questions[currentQIndex].id]
-    setQuestionStatus(prev => ({ ...prev, [questions[currentQIndex].id]: isAnswered ? 'ans_and_review' : 'review' }))
-    if (currentQIndex < questions.length - 1) setCurrentQIndex(prev => prev + 1)
+    setMarks((m) => ({ ...m, [current.id]: 'review' }))
+    goTo(index + 1)
   }
-
   const handleClear = () => {
-    const newAnswers = { ...answers }
-    delete newAnswers[questions[currentQIndex].id]
-    setAnswers(newAnswers)
-    setQuestionStatus(prev => ({ ...prev, [questions[currentQIndex].id]: 'not_answered' }))
+    setAnswers((a) => Object.fromEntries(Object.entries(a).filter(([id]) => id !== current.id)))
+    setMarks((m) => ({ ...m, [current.id]: 'not_answered' }))
   }
 
-  // -- Submission Logic --
   const handleSubmit = async () => {
     if (isSubmitting) return
     setIsSubmitting(true)
-
     try {
       const result = await submitMockTestAction(mockId, answers)
-      
       if ('error' in result) {
         toast.error(result.error)
-        if (result.finished) router.push('/dashboard/exams')
-        else if (timeLeft === 0) setTimeout(() => setSubmitRetry(n => n + 1), RETRY_MS)
+        if (result.finished) router.replace('/dashboard/exams')
+        else if (timeLeft === 0) setTimeout(() => setSubmitRetry((n) => n + 1), RETRY_MS)
+        setIsSubmitting(false)
         return
       }
-
-      // 1. Review link for the report
-      setReviewUrl(`/mocktest/attempt/${result.attemptId}/review`)
-
-      // 2. Set Report Data (Including Rank Prediction)
-      setReportData({
-        examTitle: result.title || 'Test Result',
-        sections: result.sections || [],
-        score: result.score ?? 0,            
-        totalMarks: result.totalMarks ?? 0,
-        correctCount: result.correct ?? 0,
-        incorrectCount: result.incorrect ?? 0,
-        unattemptedCount: result.unattempted ?? 0,
-        timeTaken: result.timeTaken,
-        // ✅ NEW: Capture Rank Data from Action
-        predictedRank: result.predictedRank,
-        predictedPercentile: result.predictedPercentile
-      })
-  
-      setStage('report')
-    } catch (error) {
-      console.error("Submission failed", error)
-      toast.error("Failed to submit exam.")
-      if (timeLeft === 0) setTimeout(() => setSubmitRetry(n => n + 1), RETRY_MS)
-    } finally {
+      router.replace(`/mocktest/attempt/${result.attemptId}/result`)
+    } catch {
+      toast.error('Could not submit. Check your connection.')
+      if (timeLeft === 0) setTimeout(() => setSubmitRetry((n) => n + 1), RETRY_MS)
       setIsSubmitting(false)
     }
   }
 
-  // -- Empty State --
-  if (!questions || questions.length === 0) {
+  if (questions.length === 0) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100 font-sans">
-        <div className="bg-white p-8 rounded shadow-md text-center max-w-md">
-          <div className="w-16 h-16 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Info className="w-8 h-8" />
-          </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">No Questions Found</h2>
-          <button onClick={() => router.back()} className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 font-bold">Go Back</button>
+      <div className="grid min-h-dvh place-items-center bg-paper p-6">
+        <div className="card max-w-sm p-8 text-center">
+          <h1 className="heading text-2xl">This test has no questions yet</h1>
+          <p className="mt-2 text-sm text-ink-2">Questions are still being added. Try another mock for now.</p>
+          <Link href="/categories" className="btn btn-primary mt-6">Browse exams</Link>
         </div>
       </div>
     )
@@ -174,44 +165,20 @@ export default function MockTestInterface({
 
   return (
     <>
-      {isSubmitting && (
-        <div className="fixed inset-0 z-[200] bg-black/50 backdrop-blur-sm flex items-center justify-center text-white">
-          <div className="flex flex-col items-center gap-4">
-            <Loader2 className="w-10 h-10 animate-spin" />
-            <p className="font-bold text-lg">Submitting...</p>
-          </div>
-        </div>
-      )}
-
-      {stage === 'test' && unsaved && (
-        <p role="status" className="fixed bottom-2 left-1/2 z-[150] -translate-x-1/2 rounded bg-red-700 px-4 py-2 text-sm font-bold text-white">
-          Your latest answers are not saved yet. Retrying. Check your connection.
-        </p>
-      )}
-
-      {stage === 'instructions' && (
-        <InstructionStage onNext={() => setStage('consent')} user={user} />
-      )}
-
-      {stage === 'consent' && (
-        <ConsentStage 
-          exam={exam} 
-          user={user} 
-          onPrev={() => setStage('instructions')} 
-          onStart={handleStart} 
-        />
-      )}
-
-      {stage === 'test' && (
-        <TestStage 
+      {stage === 'start' ? (
+        <StartStage exam={exam} sections={sections} questionCount={questions.length} candidate={candidate} starting={starting} onStart={handleStart} />
+      ) : (
+        <TestStage
           exam={exam}
           questions={questions}
-          user={user}
-          currentQIndex={currentQIndex}
+          sections={sections}
+          candidate={candidate}
+          index={index}
           answers={answers}
-          questionStatus={questionStatus}
+          statusOf={statusOf}
           timeLeft={timeLeft}
-          onNavigate={setCurrentQIndex}
+          saveState={saveState}
+          onNavigate={goTo}
           onAnswer={handleAnswer}
           onSaveNext={handleSaveNext}
           onReviewNext={handleReviewNext}
@@ -220,22 +187,13 @@ export default function MockTestInterface({
         />
       )}
 
-      {stage === 'report' && reportData && (
-        <ResultReportModal 
-          examTitle={reportData.examTitle}
-          sections={reportData.sections}
-          score={reportData.score}
-          totalMarks={reportData.totalMarks}
-          correctCount={reportData.correctCount}
-          incorrectCount={reportData.incorrectCount}
-          unattemptedCount={reportData.unattemptedCount}
-          timeTaken={reportData.timeTaken}
-          reviewUrl={reviewUrl} 
-          // ✅ NEW: Pass Rank Data to Modal
-          predictedRank={reportData.predictedRank}
-          predictedPercentile={reportData.predictedPercentile}
-          onClose={() => router.push('/dashboard/exams')} 
-        />
+      {isSubmitting && (
+        <div role="alertdialog" aria-live="assertive" className="fixed inset-0 z-[200] grid place-items-center bg-ink/60 p-6">
+          <div className="card max-w-xs p-6 text-center">
+            <p className="font-serif text-xl font-semibold">Submitting your test</p>
+            <p className="mt-2 text-sm text-ink-2">Keep this tab open. Your result will open in a moment.</p>
+          </div>
+        </div>
       )}
     </>
   )

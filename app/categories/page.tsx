@@ -1,127 +1,81 @@
-import { createClient } from '@/lib/supabase/server'
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowUpRight, Sparkles, Layers } from 'lucide-react'
-import * as LucideIcons from 'lucide-react'
 import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
 
-// Mapping Profile Stream -> Database Category Keyword
+export const metadata: Metadata = { title: 'Exams' }
+
+// Profile stream to the category keyword that suits it
 const STREAM_KEYWORDS: Record<string, string> = {
-  'Non-Medical': 'Engineering', // Matches "Engineering Entrance", "JEE", etc.
-  'Medical': 'Medical',         // Matches "Medical Entrance", "NEET", etc.
-  'Commerce': 'Management',     // Matches "Management", "BBA", etc.
-  'Arts/Humanities': 'Law',     // Matches "Law", "CLAT", etc.
+  'Non-Medical': 'Engineering',
+  Medical: 'Medical',
+  Commerce: 'Management',
+  'Arts/Humanities': 'Law',
 }
 
 export default async function CategoriesPage() {
   const supabase = await createClient()
-
-  // 1. Check User Session
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return redirect('/login')
+  if (!user) return redirect('/login?next=/categories')
 
-  // 2. Fetch User's Stream
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('stream')
-    .eq('id', user.id)
-    .single()
+  const [{ data: profile }, { data: categories }] = await Promise.all([
+    supabase.from('profiles').select('stream').eq('id', user.id).single(),
+    supabase.from('categories').select('id, title, description, courses (id, title, description, is_published, mock_tests (count))').order('order_index'),
+  ])
 
-  // 3. Construct Query
-  // Start by selecting all categories
-  let query = supabase
-    .from('categories')
-    .select('*')
-    .order('order_index')
+  // Every category is shown; the one matching the student's stream comes first
+  const keyword = STREAM_KEYWORDS[profile?.stream ?? '']?.toLowerCase()
+  const sorted = [...(categories ?? [])]
+    .map((c) => ({ ...c, courses: (c.courses ?? []).filter((x) => x.is_published) }))
+    .sort((a, b) => Number(!!keyword && b.title.toLowerCase().includes(keyword)) - Number(!!keyword && a.title.toLowerCase().includes(keyword)))
 
-  // 4. Apply Smart Filter (Stream + CUET)
-  if (profile?.stream) {
-    const streamKeyword = STREAM_KEYWORDS[profile.stream]
-
-    if (streamKeyword) {
-      // Filter: Title matches User's Stream Keyword OR Title matches 'CUET'
-      // We use 'ilike' for case-insensitive partial matching (e.g. "Engineering" matches "Engineering Exams")
-      query = query.or(`title.ilike.%${streamKeyword}%,title.ilike.%CUET%`)
-    }
-  }
-
-  const { data: categories } = await query
+  const mockCount = (exam: { mock_tests?: unknown }) => (exam.mock_tests as { count: number }[] | undefined)?.[0]?.count ?? 0
 
   return (
-    <div className="min-h-screen bg-white">
-      <main className="container mx-auto px-6 py-16">
-        
-        <div className="max-w-3xl mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black text-white text-xs font-bold uppercase tracking-wider mb-6">
-            <Sparkles className="w-3 h-3 text-yellow-400" />
-            Select Your Stream
-          </div>
-          <h1 className="text-5xl md:text-7xl font-black text-gray-900 tracking-tighter mb-6 leading-[0.9]">
-            What are you <br/><span className="text-blue-600">aiming</span> for?
-          </h1>
-          <p className="text-xl text-gray-500 font-medium max-w-xl">
-            Based on your stream <strong>{profile?.stream}</strong>, we have curated the best exam categories for you (including CUET).
-          </p>
+    <div className="pb-16">
+      <section className="border-b border-line bg-surface">
+        <div className="page py-10 sm:py-14">
+          <p className="eyebrow">Exams</p>
+          <h1 className="display mt-3 text-4xl sm:text-5xl">Choose your <em className="font-medium text-brand">exam</em></h1>
+          <p className="mt-4 max-w-2xl text-lg text-ink-2">Every mock follows the exam&apos;s pattern, timing and marking, and is scored the moment you submit.</p>
         </div>
+      </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {categories?.map((cat) => {
-            // --- DYNAMIC ICON LOGIC ---
-            // @ts-ignore
-            const Icon = LucideIcons[cat.icon_key] || Layers
-
-            // --- DYNAMIC COLOR LOGIC ---
-            const rawBg = cat.bg_color || 'bg-gray-50'
-            const isArbitrary = rawBg.startsWith('bg-[#') && rawBg.endsWith(']')
-            const hexColor = isArbitrary ? rawBg.slice(4, -1) : null
-            
-            const finalClass = hexColor ? '' : rawBg
-            const finalStyle = hexColor ? { backgroundColor: hexColor } : undefined
-
-            return (
-              <Link 
-                key={cat.id} 
-                href={`/categories/${cat.id}`}
-                className="group relative block"
-              >
-                <div 
-                  className={`
-                    relative z-10 h-full p-8 rounded-[2.5rem] border-2 border-black 
-                    transition-all duration-300 ease-out
-                    group-hover:-translate-y-2 group-hover:translate-x-1 group-hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]
-                    ${finalClass} 
-                  `}
-                  style={finalStyle}
-                >
-                  <div className="flex justify-between items-start mb-8">
-                    <div className="w-14 h-14 bg-white border-2 border-black rounded-2xl flex items-center justify-center">
-                      <Icon className="w-7 h-7 text-black" />
-                    </div>
-                    <div className="bg-white rounded-full p-3 border-2 border-black transition-transform group-hover:rotate-45">
-                      <ArrowUpRight className="w-5 h-5 text-black" />
-                    </div>
-                  </div>
-
-                  <div>
-                    <h3 className="text-3xl font-black text-black mb-2 tracking-tight">
-                      {cat.title}
-                    </h3>
-                    <p className="text-black/70 font-bold text-sm">
-                      {cat.description}
-                    </p>
-                  </div>
-                </div>
-              </Link>
-            )
-          })}
-
-          {(!categories || categories.length === 0) && (
-            <div className="col-span-full py-20 text-center border-2 border-dashed border-gray-200 rounded-[2.5rem] bg-gray-50">
-              <p className="text-gray-500 font-bold">No categories found matching your stream.</p>
-            </div>
-          )}
-        </div>
-
-      </main>
+      <div className="page space-y-12 pt-10">
+        {sorted.map((category) => {
+          const match = !!keyword && category.title.toLowerCase().includes(keyword)
+          return (
+            <section key={category.id} aria-labelledby={`cat-${category.id}`}>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 id={`cat-${category.id}`} className="heading text-2xl">{category.title}</h2>
+                {match && <span className="tag border-brand bg-brand-soft text-brand-strong">Matches your stream</span>}
+              </div>
+              {category.description && <p className="mt-1 text-ink-3">{category.description}</p>}
+              {category.courses.length === 0 ? (
+                <p className="mt-4 text-sm text-ink-3">No exams in this category yet.</p>
+              ) : (
+                <ul className="mt-5 space-y-3">
+                  {category.courses.map((exam) => (
+                    <li key={exam.id}>
+                      <Link href={`/courses/${exam.id}`} className="card flex flex-col gap-4 p-5 hover:border-brand sm:flex-row sm:items-center sm:p-6">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-serif text-2xl font-semibold">{exam.title}</p>
+                          {exam.description && <p className="mt-1.5 line-clamp-2 text-ink-2">{exam.description}</p>}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-3">
+                          <span className="tag">{mockCount(exam)} {mockCount(exam) === 1 ? 'mock' : 'mocks'}</span>
+                          <span className="btn btn-primary">View mocks</span>
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )
+        })}
+        {sorted.length === 0 && <p className="card p-10 text-center text-ink-2">Exams will appear here soon.</p>}
+      </div>
     </div>
   )
 }

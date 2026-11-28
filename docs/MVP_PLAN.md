@@ -109,6 +109,10 @@ All blockers in section 4 are fixed. Browser checks: login returns to the reques
 
 The user chose to keep the "Topper (Avg)" table and PASS/FAIL line for competitive exams.
 
+### Phase 4 status (2026-11-28): design and sample content done
+
+Launch exam: NEET UG (single-answer MCQ, +4 / -1 fits the engine; JEE Main needs numerical answers, CUET needs subject choice). New design applied to every reachable page; `scripts/check-design.mjs` reports 0 problems. Still needed before the pilot: real questions for at least 3 full NEET mocks (540 questions), real marks-versus-rank data, and a sharper home page image.
+
 ## 6. Design and copy rules (apply to all work)
 
 | Never use | In practice |

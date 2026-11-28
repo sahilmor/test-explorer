@@ -1,29 +1,49 @@
-import Link from "next/link";
-import Image from "next/image";
+import Link from 'next/link'
 
-export default function CourseTabs({ mocks }: { mocks: any[] }) {
+export interface MockRow {
+  id: string
+  title: string
+  minutes: number
+  questions: number
+  inProgress: boolean
+  attempts: number
+  best: string | null
+  latestAttemptId: string | null
+}
+
+export default function CourseTabs({ mocks }: { mocks: MockRow[] }) {
   if (mocks.length === 0) {
-    return <p className="p-12 text-center text-gray-500 border-2 border-dashed border-gray-200 rounded-2xl">No full mock tests yet.</p>;
+    return <p className="card p-10 text-center text-ink-2">Mock tests for this exam are on the way.</p>
   }
 
   return (
-    <ul className="grid gap-4">
-      {mocks.map((mock) => (
-        <li key={mock.id} className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 rounded-2xl border-2 border-gray-100 bg-white">
-          <div className="flex gap-5 items-start">
-            <Image src="/nta.jpeg" className="w-12 h-12 rounded-full" alt="NTA" width={48} height={48} />
-            <div>
-              <h3 className="text-xl font-black text-gray-900 mb-1">{mock.title}</h3>
-              <p className="text-sm font-bold text-gray-500">
-                {mock.duration_minutes} minutes, {mock.mock_test_questions?.[0]?.count || 0} questions
+    <ol className="card divide-y divide-line">
+      {mocks.map((mock, i) => {
+        const status = mock.inProgress ? 'In progress' : mock.attempts > 0 ? `Taken ${mock.attempts}×` : 'Not started'
+        return (
+          <li key={mock.id} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+            <span aria-hidden="true" className={`bubble h-11 w-11 font-serif text-base ${mock.attempts > 0 ? 'bubble-filled' : 'border-line-strong text-ink-2'}`}>{i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-serif text-xl font-semibold">{mock.title}</h3>
+                <span className={`tag ${mock.inProgress ? 'border-flag bg-flag-soft text-flag' : ''}`}>{status}</span>
+              </div>
+              <p className="mt-1 text-sm text-ink-3">
+                {mock.questions} questions &middot; {mock.minutes} minutes
+                {mock.best && <> &middot; Best score <strong className="font-semibold text-ink">{mock.best}</strong></>}
               </p>
             </div>
-          </div>
-          <Link href={`/mocktest/${mock.id}`} className="px-6 py-3 font-bold rounded-xl text-center bg-black text-white">
-            Start Test
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
+              {mock.latestAttemptId && !mock.inProgress && (
+                <Link href={`/mocktest/attempt/${mock.latestAttemptId}/result`} className="btn btn-ghost">Last result</Link>
+              )}
+              <Link href={`/mocktest/${mock.id}`} className={`btn ${mock.inProgress || mock.attempts === 0 ? 'btn-primary' : 'btn-secondary'}`}>
+                {mock.inProgress ? 'Resume' : mock.attempts > 0 ? 'Retake' : 'Start test'}
+              </Link>
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
 }

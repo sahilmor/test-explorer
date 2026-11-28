@@ -1,133 +1,66 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { useTheme } from 'next-themes'
 import { signout } from '@/app/auth/actions'
-import { 
-  LogOut, 
-  LayoutDashboard, 
-  User
-} from 'lucide-react'
-
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
-import { useRouter } from 'next/navigation'
-import { toast } from "sonner"
+} from '@/components/ui/dropdown-menu'
 
 interface UserNavProps {
-  profile: {
-    full_name: string | null
-    role: string
-  }
+  profile: { full_name: string | null; role: string }
   email?: string
 }
 
 export default function UserNav({ profile, email }: UserNavProps) {
-  // Get initials for avatar fallback
-  const getInitials = (name: string) => {
-    return name
-      ?.split(' ')
-      .map((n) => n[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase() || 'U'
-  }
-
-  const dashboardLink = profile.role === 'super_admin' ? '/dashboard/admin' : '/dashboard/exams'
-
   const router = useRouter()
+  const { resolvedTheme, setTheme } = useTheme()
+  const isAdmin = profile.role === 'super_admin'
+  const initials = (profile.full_name || 'U').split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
 
   const handleSignOut = async () => {
-    const toastId = toast.loading("Signing out...")
-
     const result = await signout()
-
     if (result?.success) {
-      toast.dismiss(toastId)
-      toast.success("Signed out successfully")
-      
-      router.push("/")
+      router.push('/')
       router.refresh()
     } else {
-      toast.dismiss(toastId)
-      toast.error("Failed to sign out")
+      toast.error('Could not log out. Try again.')
     }
   }
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-          <Avatar className="h-10 w-10 border border-gray-200">
-            <AvatarImage src="" alt={profile.full_name || ''} />
-            <AvatarFallback className="bg-blue-600 text-white font-bold">
-              {getInitials(profile.full_name || '')}
-            </AvatarFallback>
-          </Avatar>
-        </Button>
+      <DropdownMenuTrigger
+        aria-label="Account menu"
+        className="grid h-9 w-9 place-items-center rounded-full border border-line-strong bg-surface text-xs font-semibold text-ink hover:bg-surface-2"
+      >
+        {initials}
       </DropdownMenuTrigger>
-      
-      <DropdownMenuContent className="w-64" align="end" forceMount>
-        {/* User Info Header */}
-        <DropdownMenuLabel className="font-normal p-4">
-          <div className="flex flex-col space-y-1">
-            <p className="text-sm font-bold leading-none text-gray-900">
-              {profile.full_name || 'User'}
-            </p>
-            
-            <p className="text-[10px] uppercase tracking-wider text-blue-600 font-bold mt-1">
-              {profile.role.replace('_', ' ')}
-            </p>
-          </div>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="font-normal">
+          <p className="truncate text-sm font-semibold text-ink">{profile.full_name || 'Your account'}</p>
+          <p className="truncate text-xs text-ink-3">{email || (isAdmin ? 'Admin' : 'Student')}</p>
         </DropdownMenuLabel>
-        
         <DropdownMenuSeparator />
-        
-        {/* The 3 Main Options */}
-        <DropdownMenuGroup>
-          <DropdownMenuItem asChild>
-  <Link 
-    href={dashboardLink} 
-    className="cursor-pointer w-full flex items-center py-2.5"
-    onClick={() => toast("Navigating to Dashboard...", { duration: 1500 })}
-  >
-    <LayoutDashboard className="mr-3 h-4 w-4 text-gray-500" />
-    <span className="font-medium">Dashboard</span>
-  </Link>
-</DropdownMenuItem>
-
-<DropdownMenuItem asChild>
-  <Link 
-    href="/profile" 
-    className="cursor-pointer w-full flex items-center py-2.5"
-    onClick={() => toast("Navigating to Profile...", { duration: 1500 })}
-  >
-    <User className="mr-3 h-4 w-4 text-gray-500" />
-    <span className="font-medium">Profile</span>
-  </Link>
-</DropdownMenuItem>
-        </DropdownMenuGroup>
-        
+        <DropdownMenuItem asChild>
+          <Link href={isAdmin ? '/dashboard/admin' : '/dashboard/exams'}>{isAdmin ? 'Admin' : 'My attempts'}</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/profile">Profile</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
+          Switch to {resolvedTheme === 'dark' ? 'light' : 'dark'} mode
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
-        
-        <DropdownMenuItem 
-          className="text-red-600 focus:text-red-600 focus:bg-red-50 cursor-pointer py-2.5"
-          onClick={handleSignOut}
-        >
-          <LogOut className="mr-3 h-4 w-4" />
-          <span className="font-bold">Log out</span>
+        <DropdownMenuItem onSelect={handleSignOut} className="text-danger focus:text-danger">
+          Log out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

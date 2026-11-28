@@ -1,5 +1,4 @@
 import { createClient } from '@/lib/supabase/server'
-import { Database } from 'lucide-react'
 import BlueprintModal from '@/components/admin/blueprint-creator' 
 import BlueprintDelete from '@/components/admin/blueprint-delete'
 
@@ -22,8 +21,8 @@ export default async function BlueprintPage() {
     <div className="max-w-6xl mx-auto p-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-black text-gray-900">Mock Blueprints</h1>
-          <p className="text-gray-500">Define criteria. Mocks are auto-generated based on available questions.</p>
+          <h1 className="text-3xl font-bold text-ink">Mock Blueprints</h1>
+          <p className="text-ink-2">Define criteria. Mocks are auto-generated based on available questions.</p>
         </div>
         {/* CREATE MODE */}
         <BlueprintModal courses={courses || []} />
@@ -31,29 +30,29 @@ export default async function BlueprintPage() {
 
       <div className="grid gap-6">
         {blueprints?.map((bp) => (
-          <div key={bp.id} className="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+          <div key={bp.id} className="bg-surface p-6 rounded-lg border border-line shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
             
             {/* Info */}
             <div>
               <div className="flex items-center gap-2 mb-2">
-                 <span className="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide">
+                 <span className="bg-brand-soft text-brand px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide">
                    {bp.courses?.title}
                  </span>
-                 <h3 className="text-xl font-bold text-gray-900">{bp.title}</h3>
+                 <h3 className="text-xl font-bold text-ink">{bp.title}</h3>
               </div>
               
-              <div className="flex flex-wrap gap-3 text-sm text-gray-600">
-                <span className="font-medium">⏱ {bp.total_duration_minutes} mins</span>
-                <span className="font-medium">🎯 {bp.total_marks} marks</span>
+              <div className="flex flex-wrap gap-3 text-sm text-ink-2">
+                <span className="font-medium">{bp.total_duration_minutes} minutes</span>
+                <span className="font-medium">{bp.total_marks} marks</span>
               </div>
 
               {/* Items List */}
               <div className="mt-4 flex flex-wrap gap-2">
                 {bp.items.map((item: any) => (
-                  <div key={item.subject_id} className="bg-gray-50 border border-gray-200 px-3 py-1.5 rounded-lg text-xs flex items-center gap-2">
-                    <Database className="w-3 h-3 text-gray-400" />
-                    <span className="font-bold text-gray-700">{item.question_count}</span>
-                    <span className="text-gray-500">{item.subjects?.title}</span>
+                  <div key={item.subject_id} className="bg-surface-2 border border-line px-3 py-1.5 rounded-lg text-xs flex items-center gap-2">
+                    
+                    <span className="font-bold text-ink-2">{item.question_count}</span>
+                    <span className="text-ink-2">{item.subjects?.title}</span>
                   </div>
                 ))}
               </div>
@@ -74,7 +73,7 @@ export default async function BlueprintPage() {
         ))}
 
         {(!blueprints || blueprints.length === 0) && (
-          <div className="p-12 text-center text-gray-400 bg-gray-50 rounded-3xl border-2 border-dashed border-gray-200">
+          <div className="p-12 text-center text-ink-3 bg-surface-2 rounded-lg border-2 border-dashed border-line">
             No blueprints defined. Click "Create Blueprint" to start.
           </div>
         )}

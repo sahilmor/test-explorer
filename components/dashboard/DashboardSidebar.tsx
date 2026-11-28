@@ -1,95 +1,62 @@
 'use client'
 
 import Link from 'next/link'
-import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import Logo from '@/components/layout/logo'
 import type { DashboardNavGroup } from '@/lib/dashboard/navigation'
-
-interface ProfileSummary {
-  full_name?: string | null
-  role: string
-  avatar_url?: string | null
-}
 
 interface SidebarProps {
   groups: DashboardNavGroup[]
-  profile: ProfileSummary
   mobileOpen?: boolean
   onMobileClose?: () => void
 }
 
 function isRouteActive(pathname: string, href: string) {
-  if (href.endsWith('/dashboard')) return pathname === href
+  if (href === '/dashboard/admin') return pathname === href
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export default function DashboardSidebar({
-  groups,
-  profile,
-  mobileOpen = false,
-  onMobileClose,
-}: SidebarProps) {
+export default function DashboardSidebar({ groups, mobileOpen = false, onMobileClose }: SidebarProps) {
   const pathname = usePathname()
 
   return (
     <>
       {mobileOpen && (
-        <button
-          type="button"
-          aria-label="Close navigation"
-          onClick={onMobileClose}
-          className="fixed inset-0 z-40 bg-gray-950/40 backdrop-blur-sm md:hidden"
-        />
+        <button type="button" aria-label="Close menu" onClick={onMobileClose} className="fixed inset-0 z-40 bg-ink/40 md:hidden" />
       )}
-      <aside className={`fixed inset-y-0 left-0 z-50 flex w-[17rem] flex-col border-r border-gray-200/80 bg-white/95 shadow-sm backdrop-blur-xl transition-transform duration-200 dark:border-white/10 dark:bg-gray-950/95 md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-        <div className="flex h-16 items-center gap-3 border-b border-gray-100 px-5 dark:border-white/10">
-          <Link href="/" className="flex min-w-0 flex-1 items-center gap-3" onClick={onMobileClose}>
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gray-950 text-xs font-bold text-white dark:bg-white dark:text-gray-950">TE</div>
-            <p className="truncate text-sm font-semibold text-gray-950 dark:text-white">Test Explorer</p>
-          </Link>
-          <button type="button" aria-label="Close navigation" onClick={onMobileClose} className="grid h-8 w-8 place-items-center rounded-lg text-gray-400 hover:bg-gray-100 md:hidden">
-            <span aria-hidden="true">×</span>
-          </button>
+      <aside className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-line bg-surface md:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex h-16 items-center justify-between border-b border-line px-5">
+          <Logo href="/dashboard/admin" />
+          <button type="button" onClick={onMobileClose} className="btn btn-ghost btn-sm md:hidden">Close</button>
         </div>
 
-        <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-          {groups.map((group, groupIndex) => (
-            <div key={group.label || `primary-${groupIndex}`}>
-              {group.label && <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-gray-400">{group.label}</p>}
-              <div className="space-y-1">
+        <nav aria-label="Admin" className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+          {groups.map((group, i) => (
+            <div key={group.label || i}>
+              {group.label && <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-[0.12em] text-ink-3">{group.label}</p>}
+              <ul className="space-y-0.5">
                 {group.items.map((item) => {
                   const active = isRouteActive(pathname, item.href)
                   return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={onMobileClose}
-                      aria-current={active ? 'page' : undefined}
-                      className={`flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium ${active ? 'bg-gray-950 text-white shadow-sm dark:bg-white dark:text-gray-950' : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white'}`}
-                    >
-                      <span className="flex-1 truncate">{item.label}</span>
-                    </Link>
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={onMobileClose}
+                        aria-current={active ? 'page' : undefined}
+                        className={`block rounded-md px-3 py-2 text-sm font-medium ${active ? 'bg-brand-soft text-brand-strong' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'}`}
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
                   )
                 })}
-              </div>
+              </ul>
             </div>
           ))}
         </nav>
 
-        <div className="border-t border-gray-100 p-3 dark:border-white/10">
-          <Link href="/profile" onClick={onMobileClose} className="flex items-center gap-3 rounded-xl p-3 transition hover:bg-gray-50 dark:hover:bg-white/5">
-            {profile.avatar_url ? (
-              <Image src={profile.avatar_url} alt="" width={36} height={36} unoptimized className="h-9 w-9 rounded-xl object-cover" />
-            ) : (
-              <div className="grid h-9 w-9 place-items-center rounded-xl bg-blue-50 text-xs font-bold text-blue-700 dark:bg-blue-500/15 dark:text-blue-300">
-                {profile.full_name?.slice(0, 2).toUpperCase() || 'U'}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold text-gray-900 dark:text-gray-100">{profile.full_name || 'User'}</p>
-              <p className="truncate text-xs capitalize text-gray-400">{profile.role.replaceAll('_', ' ')}</p>
-            </div>
-          </Link>
+        <div className="border-t border-line p-3">
+          <Link href="/" className="block rounded-md px-3 py-2 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink">View student site</Link>
         </div>
       </aside>
     </>

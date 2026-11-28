@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { FileText, Clock, Trophy, Pencil, Trash2, X, Check, Loader2 } from 'lucide-react'
 import { deleteMockTest, updateMockTest } from '@/app/dashboard/admin/mocktest/actions'
 import { toast } from 'sonner'
 
@@ -53,48 +52,43 @@ export default function MockTestCard({ mock }: MockTestCardProps) {
   }
 
   return (
-    <div className="group bg-white border border-gray-200 rounded-2xl p-5 hover:shadow-lg hover:border-blue-300 transition-all duration-300 flex flex-col h-full relative">
+    <div className="group bg-surface border border-line rounded-lg p-5 hover:border-brand   flex flex-col h-full relative">
       
       {/* Loading Overlay */}
       {isLoading && (
-        <div className="absolute inset-0 bg-white/80 z-10 flex items-center justify-center rounded-2xl">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-        </div>
+        <div role="status" className="absolute inset-0 z-10 grid place-items-center rounded-lg bg-surface/90 text-sm font-medium text-ink-2">Saving...</div>
       )}
 
       {isEditing ? (
         <form action={handleUpdate} className="flex-1 flex flex-col">
           <div className="flex justify-between items-start mb-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600">
-              <FileText className="w-5 h-5" />
-            </div>
             <div className="flex gap-1">
-              <button type="submit" className="p-2 bg-green-50 text-green-600 rounded-lg hover:bg-green-100 transition-colors">
-                <Check className="w-4 h-4" />
+              <button type="submit" className="p-2 bg-brand-soft text-brand rounded-lg hover:bg-brand-soft ">
+                Save
               </button>
-              <button type="button" onClick={() => setIsEditing(false)} className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition-colors">
-                <X className="w-4 h-4" />
+              <button type="button" onClick={() => setIsEditing(false)} className="p-2 bg-danger-soft text-danger rounded-lg hover:bg-danger-soft ">
+                Cancel
               </button>
             </div>
           </div>
 
           <div className="flex-1 space-y-3">
             <div>
-              <label className="text-xs font-bold text-gray-500 uppercase">Title</label>
+              <label className="text-xs font-bold text-ink-2 uppercase">Title</label>
               <input 
                 name="title"
                 defaultValue={mock.title}
-                className="w-full text-sm font-bold text-gray-900 border-b-2 border-gray-200 focus:border-blue-500 outline-none py-1"
+                className="w-full text-sm font-bold text-ink border-b-2 border-line focus:border-brand outline-none py-1"
                 autoFocus
               />
             </div>
             <div>
-              <label className="text-xs font-bold text-gray-500 uppercase">Duration (Mins)</label>
+              <label className="text-xs font-bold text-ink-2 uppercase">Duration (Mins)</label>
               <input 
                 name="duration"
                 type="number"
                 defaultValue={mock.duration_minutes}
-                className="w-full text-sm font-medium text-gray-700 border-b-2 border-gray-200 focus:border-blue-500 outline-none py-1"
+                className="w-full text-sm font-medium text-ink-2 border-b-2 border-line focus:border-brand outline-none py-1"
               />
             </div>
           </div>
@@ -103,42 +97,39 @@ export default function MockTestCard({ mock }: MockTestCardProps) {
         <>
           {/* Top Row */}
           <div className="flex justify-between items-start mb-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform">
-              <FileText className="w-5 h-5" />
-            </div>
             
             {/* Actions */}
-            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onClick={() => setIsEditing(true)} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
-                <Pencil className="w-4 h-4" />
+            <div className="flex gap-1  ">
+              <button onClick={() => setIsEditing(true)} className="btn btn-ghost btn-sm text-ink-3 hover:text-brand hover:bg-brand-soft rounded-lg ">
+                Edit
               </button>
-              <button onClick={handleDelete} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                <Trash2 className="w-4 h-4" />
+              <button onClick={handleDelete} className="btn btn-ghost btn-sm text-ink-3 hover:text-danger hover:bg-danger-soft rounded-lg ">
+                Delete
               </button>
             </div>
           </div>
 
           {/* Title & Course */}
           <div className="flex-1">
-            <h3 className="font-bold text-gray-900 mb-1 leading-snug line-clamp-2 group-hover:text-blue-600 transition-colors">
+            <h3 className="font-bold text-ink mb-1 leading-snug line-clamp-2 group-hover:text-brand ">
               {mock.title}
             </h3>
-            <p className="text-xs text-gray-500 font-medium line-clamp-1 mb-4">
+            <p className="text-xs text-ink-2 font-medium line-clamp-1 mb-4">
               {mock.courses?.title}
             </p>
           </div>
 
           {/* Stats Footer */}
-          <div className="flex items-center justify-between text-xs text-gray-500 border-t border-gray-100 pt-3 mt-auto">
+          <div className="flex items-center justify-between text-xs text-ink-2 border-t border-line pt-3 mt-auto">
             <div className="flex items-center gap-3">
-              <span className="flex items-center gap-1 bg-gray-50 px-1.5 py-1 rounded">
-                <Clock className="w-3 h-3" /> {mock.duration_minutes}m
+              <span className="flex items-center gap-1 bg-surface-2 px-1.5 py-1 rounded">
+                 {mock.duration_minutes}m
               </span>
-              <span className="flex items-center gap-1 bg-gray-50 px-1.5 py-1 rounded">
-                <Trophy className="w-3 h-3" /> {mock.total_marks}
+              <span className="flex items-center gap-1 bg-surface-2 px-1.5 py-1 rounded">
+                 {mock.total_marks}
               </span>
             </div>
-            <div className="font-bold text-gray-700">
+            <div className="font-bold text-ink-2">
               {mock.questions?.[0]?.count || 0} Qs
             </div>
           </div>

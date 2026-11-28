@@ -15,8 +15,8 @@ export interface KeyedQuestion {
 export async function getKeyedQuestions(mockTestId: string): Promise<KeyedQuestion[]> {
   const { data, error } = await createAdminClient()
     .from('mock_test_questions')
-    .select(`question:questions (
-      id, text,
+    .select(`position, question:questions (
+      id, text, order_index,
       question_bank:question_banks (subject:subjects (title)),
       options:question_options!question_options_question_id_fkey (id, text),
       key:question_answer_keys (correct_option_id, explanation)
@@ -25,7 +25,24 @@ export async function getKeyedQuestions(mockTestId: string): Promise<KeyedQuesti
 
   if (error) throw new Error(`Failed to load questions: ${error.message}`)
 
-  return (data as any[]).map(({ question: q }) => {
+  // Same order as the test screen, so question numbers match
+  type Row = {
+    position: number | null
+    question: {
+      id: string; text: string; order_index: number
+      question_bank: { subject: { title: string } | null } | null
+      options: { id: string; text: string }[]
+      key: { correct_option_id: string; explanation: string | null } | { correct_option_id: string; explanation: string | null }[] | null
+    } | null
+  }
+  const rows = (data as unknown as Row[])
+    .filter((r): r is Row & { question: NonNullable<Row['question']> } => !!r.question)
+    .sort((a, b) =>
+    (a.position ?? Infinity) - (b.position ?? Infinity) ||
+    a.question.order_index - b.question.order_index ||
+    a.question.id.localeCompare(b.question.id))
+
+  return rows.map(({ question: q }): KeyedQuestion => {
     // PostgREST returns a one-to-one embed as an object, or an array on some versions
     const key = Array.isArray(q.key) ? q.key[0] : q.key
     return {
@@ -33,7 +50,7 @@ export async function getKeyedQuestions(mockTestId: string): Promise<KeyedQuesti
       text: q.text,
       subject: q.question_bank?.subject?.title || 'General',
       explanation: key?.explanation ?? null,
-      options: q.options.map((o: { id: string; text: string }) => ({ ...o, is_correct: o.id === key?.correct_option_id })),
+      options: q.options.map((o) => ({ ...o, is_correct: o.id === key?.correct_option_id })),
     }
   })
 }

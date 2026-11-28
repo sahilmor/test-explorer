@@ -4,6 +4,66 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-28: Phase 4b, richer design (not committed)
+
+Direction: an exam-hall look built on the answer sheet. Deep teal blocks with marigold accents, Fraunces display type with italic emphasis, raised cards, and the OMR bubble as the signature shape.
+
+### Added
+| File | Purpose |
+|---|---|
+| `components/layout/omr-row.tsx` | Decorative row of answer-sheet bubbles |
+| `components/exam/SectionBar.tsx` | Proportion bar of a paper's subjects (teal tints) |
+| `components/results/score-ring.tsx` | Circular score meter |
+| `components/results/trend-chart.tsx` | Score trend line for My attempts |
+
+### Changed
+| Area | Change |
+|---|---|
+| `app/globals.css`, `app/layout.tsx` | Tokens `deep`, `deep-2`, `deep-ink`, `marigold`, card shadow; classes `display`, `tag`, `bubble`, `card-flat`, `btn-on-deep`; eyebrow with a rule; Fraunces replaces Source Serif 4 |
+| Logo | Filled bubble mark, "Test *Explorer*" wordmark |
+| Test screen | Bubble palette and answer letters, answered progress bar, deep timer block, candidate chip, subject pills, question on a raised sheet |
+| Start page | Deep header band with paper facts, candidate panel overlapping it, section proportion bar |
+| Result page | Deep band with score ring, "Where your marks went" (earned, lost to wrong answers, left unattempted), stat strip, subject bars |
+| Review | Same sheet and bubble style as the test |
+| My attempts | Summary strip, score trend chart, rows with score bars |
+| Exam page, exam list | Deep exam header with your progress, numbered mock rows with status tags, mock counts |
+| Home | Larger hero with layered screenshot, NEET paper anatomy, worked marking example, deep result band, numbered steps, bubble FAQ, closing call to action |
+| Auth, footer | Deep teal panel and footer |
+| `public/screens/*` | Recaptured with the new design |
+
+Admin pages pick up the new colors and fonts but were not otherwise redesigned.
+
+## 2026-11-28: Phase 4, redesign and NEET UG (not committed)
+
+### Design system
+| File | Purpose |
+|---|---|
+| `app/globals.css` | New tokens: warm paper, slate ink, deep teal brand, ochre for "marked for review", red for errors. Light and dark. Shared classes `btn`, `field`, `card`, `eyebrow`, `heading`, `link` |
+| `app/layout.tsx` | IBM Plex Sans for text, Source Serif 4 for headings and questions; site header and footer on every page |
+| `lib/chrome.ts` | Which pages hide the header and footer (admin, auth, test and review screens) |
+| `scripts/check-design.mjs` | Scans every file the app can reach for banned patterns. Run `node --no-warnings scripts/check-design.mjs` |
+
+### Test flow (rebuilt)
+- `components/exam/`: one start page (instructions, sections, consent), new test screen with subject tabs, palette, timer, save status, mobile question drawer, and dialogs for question paper, instructions and a per-subject submit summary. Removed `ConsentStage`, `InstructionStage`, `InstructionModal`, `ResultReportModal`.
+- `app/mocktest/MockTestInterface.tsx`: opens the result page after submit; 5-minute warning; warns before leaving only when an answer is unsaved.
+- `app/mocktest/[mockId]/page.tsx`, `lib/db/answer-keys.ts`: questions grouped by subject in a fixed order.
+- `supabase/migrations/20261128000100_exam_layout.sql`: `mock_test_questions.position`, students may read question bank names. Blueprint generator saves positions.
+- Result page rebuilt (score, correct/wrong/skipped bar, subject table, rank estimate when data exists, topper table kept). `lib/scoring.ts` now counts per subject.
+- Review rebuilt with All, Wrong, Skipped and Correct filters.
+
+### Student and public pages
+- Rebuilt: home, exam list (all categories, stream match first), exam page (status per mock: start, resume, retake, last result), My attempts, profile, complete profile, login, signup, password pages (shared `components/auth/AuthShell.tsx`, `components/forms/*`), about, contact, privacy, terms, cookies (`components/layout/legal-page.tsx`), new 404 and error pages.
+- Students no longer see the admin sidebar; they use the site header. Account menu has My attempts, Profile, theme switch and Log out.
+- Removed made-up content: testimonials with invented people, the FAQ promising a "Preference Optimizer", "100+ partner schools", external illustrations, NTA logo on mock rows, analytics row in the cookie table. Legal pages no longer mention school subdomains.
+- Fixed: guest home page error in dev (login checked twice per request). `getCurrentUser` in `lib/supabase/server.ts` now shares one check.
+
+### Admin
+- Sidebar and header rebuilt. Overview, content, uploads, blueprints, mocks, rank data and messages restyled with the tokens; icons replaced by text buttons; category icon and color pickers removed.
+
+### Content (local only)
+- `scripts/seed-local.mjs` now seeds NEET UG: Medical Entrance category, four subjects, 20 original sample questions with explanations, a 20-question short mock, and a full-mock blueprint (45 per subject, 180 minutes, 720 marks). No rank data seeded.
+- Home page images in `public/screens/` are captures of the local sample mock.
+
 ## 2026-11-27: Phase 3, trust fixes
 
 ### Added

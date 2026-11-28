@@ -28,7 +28,7 @@ export default async function ManageContentPage() {
     .order('order_index', { ascending: true })
 
   return (
-    <div className="min-h-screen bg-gray-50/50 p-6 md:p-10">
+    <div>
       {/* @ts-ignore */}
       <ContentManager streams={streams || []} />
     </div>

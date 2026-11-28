@@ -1,20 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import Link from "next/link";
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  Layers,
-  FolderOpen,
-  BookOpen,
-  ChevronRight,
-  ChevronDown,
-  X,
-  Search,
-} from "lucide-react";
-import * as LucideIcons from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 // Import Server Actions
@@ -49,24 +35,6 @@ type Stream = {
   }[];
 };
 
-// --- ICON UTILS ---
-const iconList = Object.keys(LucideIcons).filter(
-  (key) => isNaN(Number(key)) && key !== "createLucideIcon" && key !== "default"
-);
-
-const DynamicIcon = ({
-  name,
-  className,
-}: {
-  name: string;
-  className?: string;
-}) => {
-  // @ts-ignore
-  const IconComponent = LucideIcons[name];
-  if (!IconComponent) return <LucideIcons.HelpCircle className={className} />;
-  return <IconComponent className={className} />;
-};
-
 export default function ContentManager({ streams }: { streams: Stream[] }) {
   // --- MODAL STATE ---
   const [modal, setModal] = useState<{
@@ -84,10 +52,6 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
     color: "#CEFF1A",
     order: 1,
   });
-
-  // Icon Picker State
-  const [isPickerOpen, setIsPickerOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
 
   // Accordion State
   const [openStreams, setOpenStreams] = useState<Record<string, boolean>>({});
@@ -122,39 +86,28 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
     setModal({ type: "stream", mode, data });
   };
 
-  const filteredIcons = useMemo(() => {
-    if (!searchQuery) return iconList.slice(0, 70);
-    return iconList
-      .filter((name) => name.toLowerCase().includes(searchQuery.toLowerCase()))
-      .slice(0, 70);
-  }, [searchQuery]);
-
   // --- RENDERERS ---
 
   // 1. STREAM MODAL
   const renderStreamModal = () => {
     const isEdit = modal?.mode === "edit";
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in min-h-screen">
-        <div className="bg-white rounded-3xl w-full max-w-5xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col md:flex-row">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 min-h-screen">
+        <div className="bg-surface rounded-lg w-full max-w-xl shadow-lg overflow-hidden max-h-[90vh] flex flex-col">
           <div className="p-8 flex-1 overflow-y-auto">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-2xl font-black text-gray-900">
+              <h3 className="text-2xl font-bold text-ink">
                 {isEdit ? "Edit Stream" : "New Stream"}
               </h3>
               <button
                 onClick={() => setModal(null)}
-                className="p-2 bg-gray-100 rounded-full hover:bg-gray-200"
-              >
-                <X className="w-4 h-4" />
-              </button>
+                className="p-2 bg-surface-2 rounded-full hover:bg-line"
+              >Close</button>
             </div>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
                 const formData = new FormData(e.currentTarget);
-                formData.set("bg_color", `bg-[${streamForm.color}]`);
-                formData.set("icon_key", streamForm.icon);
                 
                 const toastId = toast.loading(isEdit ? "Updating stream..." : "Creating stream...");
                 
@@ -178,7 +131,7 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
               )}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">
+                  <label className="block text-sm font-bold text-ink-2 mb-1">
                     Title
                   </label>
                   <input
@@ -189,11 +142,11 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                     }
                     placeholder="e.g. Engineering"
                     required
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-black outline-none"
+                    className="w-full px-4 py-3 rounded-md border border-line focus:ring-2 focus:ring-black outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-1">
+                  <label className="block text-sm font-bold text-ink-2 mb-1">
                     Order
                   </label>
                   <input
@@ -206,12 +159,12 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                         order: parseInt(e.target.value),
                       }))
                     }
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-black outline-none"
+                    className="w-full px-4 py-3 rounded-md border border-line focus:ring-2 focus:ring-black outline-none"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">
+                <label className="block text-sm font-bold text-ink-2 mb-1">
                   Description
                 </label>
                 <textarea
@@ -224,113 +177,16 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                       description: e.target.value,
                     }))
                   }
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-black outline-none"
+                  className="w-full px-4 py-3 rounded-md border border-line focus:ring-2 focus:ring-black outline-none"
                 />
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">
-                  Icon
-                </label>
-                <div className="flex gap-3">
-                  <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center border border-gray-200 shrink-0">
-                    <DynamicIcon
-                      name={streamForm.icon}
-                      className="w-6 h-6 text-gray-900"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsPickerOpen(!isPickerOpen)}
-                    className="flex-1 px-4 py-3 bg-white border border-gray-200 rounded-xl text-left text-sm font-medium text-gray-700 hover:border-black transition-all flex items-center justify-between"
-                  >
-                    <span>{streamForm.icon}</span>
-                    <span className="text-xs bg-black text-white px-2 py-1 rounded">
-                      Change
-                    </span>
-                  </button>
-                </div>
-                {isPickerOpen && (
-                  <div className="mt-2 p-4 bg-gray-50 border border-gray-100 rounded-xl">
-                    <div className="mb-3 relative">
-                      <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
-                      <input
-                        type="text"
-                        placeholder="Search icons..."
-                        className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-200"
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                      />
-                    </div>
-                    <div className="grid grid-cols-6 gap-2 max-h-40 overflow-y-auto">
-                      {filteredIcons.map((icon) => (
-                        <button
-                          key={icon}
-                          type="button"
-                          onClick={() => {
-                            setStreamForm((p) => ({ ...p, icon }));
-                            setIsPickerOpen(false);
-                          }}
-                          className={`p-2 rounded-lg flex items-center justify-center hover:bg-white hover:shadow-sm transition-all ${
-                            streamForm.icon === icon
-                              ? "bg-black text-white"
-                              : "text-gray-500"
-                          }`}
-                        >
-                          <DynamicIcon name={icon} className="w-5 h-5" />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">
-                  Color
-                </label>
-                <div className="flex items-center gap-4">
-                  <input
-                    type="color"
-                    value={streamForm.color}
-                    onChange={(e) =>
-                      setStreamForm((p) => ({ ...p, color: e.target.value }))
-                    }
-                    className="h-10 w-16 p-1 rounded-lg border border-gray-200 cursor-pointer"
-                  />
-                  <span className="font-mono text-sm bg-gray-100 px-3 py-2 rounded-lg text-gray-600">
-                    {streamForm.color}
-                  </span>
-                </div>
               </div>
               <button
                 type="submit"
-                className="w-full bg-black text-white font-bold py-3 rounded-xl hover:bg-gray-800 transition-all shadow-lg"
+                className="w-full bg-brand text-brand-ink font-bold py-3 rounded-md hover:bg-brand-strong shadow-lg"
               >
                 {isEdit ? "Update Stream" : "Create Stream"}
               </button>
             </form>
-          </div>
-          <div className="w-full md:w-80 bg-gray-50 p-8 border-l border-gray-100 flex flex-col items-center justify-center">
-            <p className="text-xs font-bold text-gray-400 mb-6 uppercase tracking-widest">
-              Live Preview
-            </p>
-            <div
-              className="w-full aspect-square rounded-4xl p-6 flex flex-col justify-between shadow-2xl transition-all duration-300"
-              style={{ backgroundColor: streamForm.color }}
-            >
-              <div className="w-12 h-12 bg-black/10 rounded-2xl flex items-center justify-center backdrop-blur-sm">
-                <DynamicIcon
-                  name={streamForm.icon}
-                  className="w-6 h-6 text-gray-900"
-                />
-              </div>
-              <div className="text-left">
-                <h3 className="text-3xl font-black text-gray-900 leading-none mb-2 wrap-break-words">
-                  {streamForm.title || "Title"}
-                </h3>
-                <p className="text-sm font-medium text-gray-900/60 line-clamp-3 leading-snug">
-                  {streamForm.description || "Description will appear here..."}
-                </p>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -354,16 +210,14 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
     }
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in min-h-screen">
-        <div className="bg-white rounded-3xl p-8 w-full max-w-md shadow-2xl">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 min-h-screen">
+        <div className="bg-surface rounded-lg p-8 w-full max-w-md shadow-lg">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xl font-black text-gray-900">{headerTitle}</h3>
+            <h3 className="text-xl font-bold text-ink">{headerTitle}</h3>
             <button
               onClick={() => setModal(null)}
-              className="p-2 bg-gray-100 rounded-full hover:bg-gray-200"
-            >
-              <X className="w-4 h-4" />
-            </button>
+              className="p-2 bg-surface-2 rounded-full hover:bg-line"
+            >Close</button>
           </div>
           <form
             onSubmit={async (e) => {
@@ -394,7 +248,7 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
               />
             )}
             <div>
-              <label className="block text-sm font-bold text-gray-700 mb-1">
+              <label className="block text-sm font-bold text-ink-2 mb-1">
                 Title
               </label>
               <input
@@ -402,19 +256,19 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                 defaultValue={modal?.data?.title}
                 placeholder={titlePlaceholder}
                 required
-                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-black outline-none"
+                className="w-full px-4 py-3 rounded-md border border-line focus:ring-2 focus:ring-black outline-none"
               />
             </div>
             {isExam && (
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">
+                <label className="block text-sm font-bold text-ink-2 mb-1">
                   Description
                 </label>
                 <textarea
                   name="description"
                   defaultValue={modal?.data?.description}
                   rows={2}
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-black outline-none"
+                  className="w-full px-4 py-3 rounded-md border border-line focus:ring-2 focus:ring-black outline-none"
                 />
                 <div className="flex items-center gap-2 mt-4">
                   <input
@@ -426,7 +280,7 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                   />
                   <label
                     htmlFor="pub"
-                    className="text-sm font-bold text-gray-700"
+                    className="text-sm font-bold text-ink-2"
                   >
                     Publish Exam
                   </label>
@@ -435,7 +289,7 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
             )}
             <button
               type="submit"
-              className="w-full bg-black text-white font-bold py-3 rounded-xl hover:bg-gray-800 transition-all mt-2"
+              className="w-full bg-brand text-brand-ink font-bold py-3 rounded-md hover:bg-brand-strong mt-2"
             >
               Save Changes
             </button>
@@ -453,66 +307,46 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
 
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">
+          <h1 className="text-3xl font-bold text-ink tracking-tight">
             Content Manager
           </h1>
-          <p className="text-gray-500">
+          <p className="text-ink-2">
             Manage Streams, Exams, and Subjects in one place.
           </p>
         </div>
         <button
           onClick={() => openStreamModal("create")}
-          className="bg-black text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 hover:bg-gray-800 transition-all shadow-lg"
+          className="bg-brand text-brand-ink px-5 py-2.5 rounded-md font-bold flex items-center gap-2 hover:bg-brand-strong shadow-lg"
         >
-          <Plus className="w-4 h-4" /> Add Stream
+           Add Stream
         </button>
       </div>
 
       <div className="space-y-4">
         {streams.map((stream) => {
           const isStreamOpen = openStreams[stream.id];
-          const rawBg = stream.bg_color || "bg-gray-100";
-          const isArbitrary = rawBg.startsWith("bg-[#") && rawBg.endsWith("]");
-          const hexColor = isArbitrary ? rawBg.slice(4, -1) : null;
-          const finalClass = hexColor ? "" : rawBg;
-          const finalStyle = hexColor
-            ? { backgroundColor: hexColor }
-            : undefined;
 
           return (
             <div
               key={stream.id}
-              className="bg-white border border-gray-200 rounded-3xl overflow-hidden shadow-sm transition-all"
+              className="bg-surface border border-line rounded-lg overflow-hidden shadow-sm "
             >
-              <div className="flex items-center justify-between p-4 bg-gray-50/50 border-b border-gray-100 group">
+              <div className="flex items-center justify-between p-4 bg-surface-2 border-b border-line group">
                 <button
                   onClick={() => toggleStream(stream.id)}
                   className="flex items-center gap-4 flex-1 text-left"
                 >
-                  <div
-                    className={`w-12 h-12 rounded-xl flex items-center justify-center border-2 border-black/10 shrink-0 ${finalClass}`}
-                    style={finalStyle}
-                  >
-                    <DynamicIcon
-                      name={stream.icon_key || "Circle"}
-                      className="w-5 h-5 text-gray-900 opacity-70"
-                    />
-                  </div>
                   <div>
-                    <h3 className="text-lg font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
+                    <h3 className="text-lg font-bold text-ink group-hover:text-brand ">
                       {stream.title}
                     </h3>
-                    <div className="flex items-center gap-2 text-sm text-gray-500 font-medium">
-                      <span className="bg-gray-100 px-2 py-0.5 rounded text-xs uppercase tracking-wide">
+                    <div className="flex items-center gap-2 text-sm text-ink-2 font-medium">
+                      <span className="bg-surface-2 px-2 py-0.5 rounded text-xs uppercase tracking-wide">
                         {stream.courses.length} Exams
                       </span>
                       <span>•</span>
-                      <span className="text-gray-400">
-                        {isStreamOpen ? (
-                          <ChevronDown className="w-4 h-4" />
-                        ) : (
-                          <ChevronRight className="w-4 h-4" />
-                        )}
+                      <span className="text-ink-3">
+                        <span aria-hidden="true" className="inline-block w-4 text-center text-ink-3">{isStreamOpen ? '−' : '+'}</span>
                       </span>
                     </div>
                   </div>
@@ -520,9 +354,9 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => openStreamModal("edit", stream)}
-                    className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                    className="btn btn-ghost btn-sm text-ink-3 hover:text-brand hover:bg-brand-soft rounded-lg "
                   >
-                    <Pencil className="w-4 h-4" />
+                    Edit
                   </button>
                   <form
                     onSubmit={async (e) => {
@@ -540,8 +374,8 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                     }}
                   >
                     <input type="hidden" name="id" value={stream.id} />
-                    <button className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-                      <Trash2 className="w-4 h-4" />
+                    <button className="btn btn-ghost btn-sm text-ink-3 hover:text-danger hover:bg-danger-soft rounded-lg ">
+                      Delete
                     </button>
                   </form>
                   <button
@@ -552,17 +386,17 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                         parentId: stream.id,
                       })
                     }
-                    className="ml-2 bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-blue-700 flex items-center gap-1 shadow-md hover:shadow-lg transition-all"
+                    className="ml-2 bg-brand text-brand-ink px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-brand-strong flex items-center gap-1 shadow-md "
                   >
-                    <Plus className="w-3 h-3" /> Exam
+                     Exam
                   </button>
                 </div>
               </div>
 
               {isStreamOpen && (
-                <div className="p-4 bg-white space-y-3">
+                <div className="p-4 bg-surface space-y-3">
                   {stream.courses.length === 0 && (
-                    <p className="text-sm text-gray-400 italic text-center py-4">
+                    <p className="text-sm text-ink-3 italic text-center py-4">
                       No exams yet. Click "+ Exam" to add one.
                     </p>
                   )}
@@ -572,23 +406,19 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                     return (
                       <div
                         key={exam.id}
-                        className="border border-gray-100 rounded-2xl overflow-hidden transition-all hover:border-gray-300"
+                        className="border border-line rounded-lg overflow-hidden hover:border-line"
                       >
                         <div
-                          className="flex items-center justify-between p-3 bg-white hover:bg-gray-50 transition-colors cursor-pointer"
+                          className="flex items-center justify-between p-3 bg-surface hover:bg-surface-2 cursor-pointer"
                           onClick={() => toggleExam(exam.id)}
                         >
                           <button className="flex items-center gap-3 flex-1 text-left pl-2">
-                            {isExamOpen ? (
-                              <FolderOpen className="w-5 h-5 text-orange-500" />
-                            ) : (
-                              <Layers className="w-5 h-5 text-gray-400" />
-                            )}
+                            <span aria-hidden="true" className="inline-block w-4 text-center text-ink-3">{isExamOpen ? '−' : '+'}</span>
                             <div>
-                              <span className="font-bold text-gray-800 text-sm block">
+                              <span className="font-bold text-ink text-sm block">
                                 {exam.title}
                               </span>
-                              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wide">
+                              <span className="text-[10px] font-bold text-ink-3 uppercase tracking-wide">
                                 {subjectCount} Subjects
                               </span>
                             </div>
@@ -606,9 +436,9 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                                   parentId: stream.id,
                                 })
                               }
-                              className="p-1.5 text-gray-400 hover:text-blue-600 rounded-lg"
+                              className="btn btn-ghost btn-sm text-ink-3 hover:text-brand rounded-lg"
                             >
-                              <Pencil className="w-3.5 h-3.5" />
+                              Edit
                             </button>
                             <form
                               onSubmit={async (e) => {
@@ -628,8 +458,8 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                               }}
                             >
                               <input type="hidden" name="id" value={exam.id} />
-                              <button className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg">
-                                <Trash2 className="w-3.5 h-3.5" />
+                              <button className="btn btn-ghost btn-sm text-ink-3 hover:text-danger rounded-lg">
+                                Delete
                               </button>
                             </form>
                             <button
@@ -640,31 +470,28 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
                                   parentId: exam.id,
                                 })
                               }
-                              className="ml-2 bg-orange-100 text-orange-700 px-3 py-1 rounded-lg text-xs font-bold hover:bg-orange-200 flex items-center gap-1"
+                              className="ml-2 bg-flag-soft text-flag px-3 py-1 rounded-lg text-xs font-bold hover:bg-flag-soft flex items-center gap-1"
                             >
-                              <Plus className="w-3 h-3" /> Subject
+                               Subject
                             </button>
                           </div>
                         </div>
 
                         {/* LEVEL 3: SUBJECT LIST */}
                         {isExamOpen && (
-                          <div className="bg-gray-50 p-3 space-y-2 border-t border-gray-100 animate-in slide-in-from-top-2 duration-200">
+                          <div className="bg-surface-2 p-3 space-y-2 border-t border-line slide-in- ">
                             {subjectCount === 0 && (
-                              <p className="text-xs text-gray-400 italic pl-10 py-2">
+                              <p className="text-xs text-ink-3 italic pl-10 py-2">
                                 No subjects yet.
                               </p>
                             )}
                             {exam.subjects?.map((sub) => (
                               <div
                                 key={sub.id}
-                                className="flex items-center justify-between pl-4 pr-2 py-2 bg-white ml-8 rounded-xl border border-gray-100 shadow-sm hover:border-blue-300 transition-all"
+                                className="flex items-center justify-between pl-4 pr-2 py-2 bg-surface ml-8 rounded-md border border-line shadow-sm hover:border-brand "
                               >
                                 <div className="flex items-center gap-3">
-                                  <div className="w-6 h-6 bg-purple-50 text-purple-600 rounded-md flex items-center justify-center shrink-0">
-                                    <BookOpen className="w-3 h-3" />
-                                  </div>
-                                  <span className="text-sm font-semibold text-gray-700">
+                                  <span className="text-sm font-semibold text-ink-2">
                                     {sub.title}
                                   </span>
                                 </div>
@@ -679,9 +506,9 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
         parentId: exam.id,
       })
     }
-    className="p-1.5 text-gray-300 hover:text-blue-600 transition-colors"
+    className="btn btn-ghost btn-sm text-ink-3 hover:text-brand "
   >
-    <Pencil className="w-3 h-3" />
+    Edit
   </button>
 
   <form
@@ -705,8 +532,8 @@ export default function ContentManager({ streams }: { streams: Stream[] }) {
       name="id"
       value={sub.id}
     />
-    <button className="p-1.5 text-gray-300 hover:text-red-600">
-      <Trash2 className="w-3 h-3" />
+    <button className="btn btn-ghost btn-sm text-ink-3 hover:text-danger">
+      Delete
     </button>
   </form>
 </div>

@@ -1,83 +1,90 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import UserNav from "@/components/Navbar/UserNav"; // Adjust path if needed
+import UserNav from "@/components/Navbar/UserNav";
+import Logo from "@/components/layout/logo";
+import { hidesSiteChrome } from "@/lib/chrome";
 
 interface SiteHeaderProps {
-  user?: any;
-  profile?: any;
+  profile: { full_name: string | null; role: string } | null;
 }
 
-export function SiteHeader({ user, profile }: SiteHeaderProps) {
+export function SiteHeader({ profile }: SiteHeaderProps) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  if (hidesSiteChrome(pathname)) return null;
 
-  // Hide the navbar on dashboard, auth and test pages
-  const hiddenPrefixes = ["/dashboard", "/profile", "/login", "/signup", "/forgot-password", "/update-password"];
-  const hiddenKeywords = ["/result", "/mock", "/review"];
-
-  if (
-    hiddenPrefixes.some((prefix) => pathname.startsWith(prefix)) ||
-    hiddenKeywords.some((keyword) => pathname.includes(keyword))
-  ) return null;
+  const isAdmin = profile?.role === "super_admin";
+  const links = profile
+    ? [
+        { href: "/categories", label: "Exams" },
+        isAdmin ? { href: "/dashboard/admin", label: "Admin" } : { href: "/dashboard/exams", label: "My attempts" },
+      ]
+    : [
+        { href: "/categories", label: "Exams" },
+        { href: "/about", label: "About" },
+        { href: "/contact", label: "Contact" },
+      ];
+  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur shadow-sm supports-backdrop-filter:bg-white/60">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        
-        {/* ================= LEFT SIDE: BRANDING ================= */}
-        <div className="flex items-center gap-2">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-xl">
-              TE
-            </div>
-            <span className="text-xl font-bold text-gray-900 tracking-tight">Test Explorer</span>
-          </Link>
-        </div>
+    <header className="sticky top-0 z-50 border-b border-line bg-paper">
+      <div className="page flex h-16 items-center gap-6">
+        <Logo />
 
-        {/* ================= CENTER: NAVIGATION ================= */}
-        <nav className="hidden md:flex gap-8 items-center text-sm font-medium text-gray-600">
-          <Link href="/" className="hover:text-blue-600 transition-colors">
-            Home
-          </Link>
-          <Link href="/categories" className="hover:text-blue-600 transition-colors">
-            Exams
-          </Link>
-          <Link href="/about" className="hover:text-blue-600 transition-colors">
-            About
-          </Link>
-          <Link href="/contact" className="hover:text-blue-600 transition-colors">
-            Contact
-          </Link>
+        <nav aria-label="Main" className="hidden flex-1 items-center gap-1 md:flex">
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={isActive(link.href) ? "page" : undefined}
+              className={`rounded-md px-3 py-2 text-sm font-medium ${isActive(link.href) ? "bg-surface-2 text-ink" : "text-ink-2 hover:text-ink"}`}
+            >
+              {link.label}
+            </Link>
+          ))}
         </nav>
 
-        {/* ================= RIGHT SIDE: AUTHENTICATION ================= */}
-        <div className="flex items-center gap-4">
-          {user && profile ? (
-            // --- LOGGED IN: UserNav ---
-            // Note: You might need to update UserNav internally to handle links too, 
-            // or we pass the base path if UserNav accepts it.
-            <UserNav profile={profile} email={user.email} />
+        <div className="ml-auto flex items-center gap-2">
+          {profile ? (
+            <UserNav profile={profile} />
           ) : (
-            // --- GUEST VIEW ---
             <>
-              <Link
-                href="/login"
-                className="hidden sm:block text-sm font-medium text-gray-700 hover:text-blue-600"
-              >
-                Log in
-              </Link>
-              
-              <Link
-                href="/signup"
-                className="px-5 py-2 rounded-full text-sm font-medium text-white bg-blue-600"
-              >
-                Get Started
-              </Link>
+              <Link href="/login" className="btn btn-ghost hidden sm:inline-flex">Log in</Link>
+              <Link href="/signup" className="btn btn-primary hidden sm:inline-flex">Start free mock</Link>
             </>
           )}
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm md:hidden"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? "Close" : "Menu"}
+          </button>
         </div>
       </div>
+
+      {open && (
+        <nav id="mobile-nav" aria-label="Main" className="border-t border-line bg-paper md:hidden">
+          <div className="page flex flex-col py-2">
+            {links.map((link) => (
+              <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className="py-3 text-base font-medium text-ink">
+                {link.label}
+              </Link>
+            ))}
+            {!profile && (
+              <>
+                <Link href="/login" onClick={() => setOpen(false)} className="py-3 text-base font-medium text-ink">Log in</Link>
+                <Link href="/signup" onClick={() => setOpen(false)} className="btn btn-primary my-2">Start free mock</Link>
+              </>
+            )}
+          </div>
+        </nav>
+      )}
     </header>
   );
 }

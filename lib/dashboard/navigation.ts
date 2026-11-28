@@ -1,5 +1,3 @@
-import type { AppRole } from '@/lib/auth/roles'
-
 export interface DashboardNavItem {
   label: string
   href: string
@@ -9,16 +7,6 @@ export interface DashboardNavGroup {
   label?: string
   items: DashboardNavItem[]
 }
-
-const studentWorkspace: DashboardNavGroup[] = [
-  {
-    items: [
-      { label: 'Exams', href: '/categories' },
-      { label: 'My Attempts', href: '/dashboard/exams' },
-      { label: 'Profile', href: '/profile' },
-    ],
-  },
-]
 
 const adminWorkspace: DashboardNavGroup[] = [
   {
@@ -39,6 +27,7 @@ const adminWorkspace: DashboardNavGroup[] = [
   },
 ]
 
-export function getDashboardNavigation(role: AppRole): DashboardNavGroup[] {
-  return role === 'super_admin' ? adminWorkspace : studentWorkspace
+// Students use the site header, so only admins have a sidebar
+export function getDashboardNavigation(): DashboardNavGroup[] {
+  return adminWorkspace
 }

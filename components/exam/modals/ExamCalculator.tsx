@@ -1,8 +1,6 @@
+'use client'
+
 import { useState } from 'react'
-import { 
-  Minus,
-  X,
-} from 'lucide-react'
 
 export const ExamCalculator = ({ onClose }: { onClose: () => void }) => {
   const [current, setCurrent] = useState('0'); // Bottom field (current number)
@@ -101,101 +99,42 @@ export const ExamCalculator = ({ onClose }: { onClose: () => void }) => {
     }
   };
 
-  // --- UI COMPONENTS ---
-
-  const CalcButton = ({ label, onClick, className = '', active = false }: any) => (
-    <button
-      onClick={(e) => { e.preventDefault(); onClick(); }} // Prevent form submission if inside a form
-      className={`
-        border border-gray-400 rounded-[2px] text-xs font-bold py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.4)]
-        active:translate-y-px active:shadow-none transition-all
-        ${className}
-        ${active ? 'bg-yellow-200' : 'bg-linear-to-b from-[#f0f0f0] to-[#dcdcdc] text-black hover:from-[#e8e8e8] hover:to-[#d0d0d0]'}
-      `}
-    >
-      {label}
-    </button>
-  );
+  const display = { '/': '\u00f7', '*': '\u00d7', '-': '\u2212', '+': '+' } as Record<string, string>
+  const pretty = (text: string) => text.replace(/[/*\-+]/g, (op) => display[op] ?? op)
+  const keys: [string, () => void, string?][] = [
+    ['MC', () => handleMemory('MC'), 'mem'], ['MR', () => handleMemory('MR'), 'mem'], ['MS', () => handleMemory('MS'), 'mem'], ['M+', () => handleMemory('M+'), 'mem'],
+    ['C', handleClear, 'fn'], ['Back', handleBackspace, 'fn'], ['\u00b1', handleSign, 'fn'], ['\u221a', handleSqrt, 'fn'],
+    ['7', () => handleDigit('7')], ['8', () => handleDigit('8')], ['9', () => handleDigit('9')], ['\u00f7', () => handleOperator('/'), 'op'],
+    ['4', () => handleDigit('4')], ['5', () => handleDigit('5')], ['6', () => handleDigit('6')], ['\u00d7', () => handleOperator('*'), 'op'],
+    ['1', () => handleDigit('1')], ['2', () => handleDigit('2')], ['3', () => handleDigit('3')], ['\u2212', () => handleOperator('-'), 'op'],
+    ['0', () => handleDigit('0')], ['.', handleDecimal], ['=', handleEqual, 'eq'], ['+', () => handleOperator('+'), 'op'],
+  ]
+  const tone: Record<string, string> = {
+    mem: 'bg-surface-2 text-ink-2 text-xs',
+    fn: 'bg-surface-2 text-ink',
+    op: 'bg-brand-soft text-brand-strong',
+    eq: 'bg-brand text-brand-ink',
+  }
 
   return (
-    <div 
-      className="absolute top-28 right-1/8 -translate-x-1/2 z-50 w-[280px] bg-[#CECECE] border-[3px] border-[#808080] rounded shadow-2xl font-sans select-none"
-      style={{ boxShadow: '5px 5px 15px rgba(0,0,0,0.5)' }}
-    >
-      {/* Header */}
-      <div className="bg-[#337AB7] text-white px-2 py-1 flex justify-between items-center h-8 cursor-move">
-        <span className="font-medium text-sm">Normal Calculator</span>
-        <div className="flex gap-1">
-            {/* Fake Minimize Button */}
-            <button className="text-white hover:bg-blue-600 rounded p-0.5"><Minus size={14} /></button> 
-            {/* Close Button */}
-            <button onClick={onClose} className="text-white hover:bg-red-500 rounded p-0.5"><X size={14} /></button>
+    <section aria-label="Calculator" className="fixed bottom-24 right-4 z-[120] w-72 rounded-lg border border-line bg-surface shadow-xl">
+      <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+        <h2 className="text-sm font-semibold">Calculator</h2>
+        <button type="button" onClick={onClose} className="btn btn-ghost btn-sm">Close</button>
+      </div>
+      <div className="p-3">
+        <output className="block rounded-md border border-line bg-paper px-3 py-2 text-right tabular-nums">
+          <span className="block h-4 truncate text-xs text-ink-3">{pretty(expression)}{memory !== 0 ? `  M=${memory}` : ''}</span>
+          <span className="block truncate text-2xl font-semibold">{current}</span>
+        </output>
+        <div className="mt-3 grid grid-cols-4 gap-1.5">
+          {keys.map(([label, onClick, kind]) => (
+            <button key={label} type="button" onClick={onClick} className={`h-10 rounded-md text-sm font-semibold hover:opacity-80 ${tone[kind ?? ''] ?? 'border border-line bg-surface text-ink'}`}>
+              {label}
+            </button>
+          ))}
         </div>
       </div>
-
-      {/* Display Area */}
-      <div className="p-3 pb-2 space-y-2">
-         {/* Top Field: Expression / Logic */}
-         <div className="bg-white border border-[#808080] h-8 px-2 flex items-center justify-end text-sm text-gray-600 overflow-hidden whitespace-nowrap shadow-inner">
-           {expression + (isResult ? '' : (current === '0' && expression ? '' : ''))}
-         </div>
-         
-         {/* Bottom Field: Current Input / Result */}
-         <div className="bg-white border border-[#808080] h-9 px-2 flex items-center justify-end text-xl font-bold text-black overflow-hidden shadow-inner">
-           {current}
-         </div>
-      </div>
-
-      {/* Buttons Grid */}
-      <div className="p-3 pt-0">
-        <div className="grid grid-cols-5 gap-1.5">
-          {/* Row 1 */}
-          <CalcButton label="MC" onClick={() => handleMemory('MC')} className="text-red-700" />
-          <CalcButton label="MR" onClick={() => handleMemory('MR')} />
-          <CalcButton label="MS" onClick={() => handleMemory('MS')} />
-          <CalcButton label="M+" onClick={() => handleMemory('M+')} />
-          <CalcButton label="M-" onClick={() => handleMemory('M-')} />
-
-          {/* Row 2 */}
-          <CalcButton label="BackSpace" onClick={handleBackspace} className="col-span-2 text-red-700" />
-          <CalcButton label="C" onClick={handleClear} className="text-red-700" />
-          <CalcButton label="+/-" onClick={handleSign} />
-          <CalcButton label="√" onClick={handleSqrt} />
-
-          {/* Row 3 */}
-          <CalcButton label="7" onClick={() => handleDigit('7')} className="font-black" />
-          <CalcButton label="8" onClick={() => handleDigit('8')} className="font-black" />
-          <CalcButton label="9" onClick={() => handleDigit('9')} className="font-black" />
-          <CalcButton label="/" onClick={() => handleOperator('/')} />
-          <CalcButton label="%" onClick={() => {}} /> {/* % usually not standard on simple exam calc, keeping layout */}
-
-          {/* Row 4 */}
-          <CalcButton label="4" onClick={() => handleDigit('4')} className="font-black" />
-          <CalcButton label="5" onClick={() => handleDigit('5')} className="font-black" />
-          <CalcButton label="6" onClick={() => handleDigit('6')} className="font-black" />
-          <CalcButton label="*" onClick={() => handleOperator('*')} />
-          <CalcButton label="1/x" onClick={() => { if(parseFloat(current)!==0) setCurrent(String(1/parseFloat(current))) }} />
-
-          {/* Row 5 */}
-          <CalcButton label="1" onClick={() => handleDigit('1')} className="font-black" />
-          <CalcButton label="2" onClick={() => handleDigit('2')} className="font-black" />
-          <CalcButton label="3" onClick={() => handleDigit('3')} className="font-black" />
-          <CalcButton label="-" onClick={() => handleOperator('-')} />
-          
-          {/* Equals Button - Tall (Row Span 2) */}
-          <button 
-             onClick={handleEqual}
-             className="bg-[#5CB85C] border border-gray-400 text-white font-bold rounded-[2px] shadow-sm row-span-2 flex items-center justify-center text-lg active:translate-y-1px"
-          >
-            =
-          </button>
-
-          {/* Row 6 */}
-          <CalcButton label="0" onClick={() => handleDigit('0')} className="col-span-2 font-black" />
-          <CalcButton label="." onClick={handleDecimal} />
-          <CalcButton label="+" onClick={() => handleOperator('+')} />
-        </div>
-      </div>
-    </div>
-  );
-};
+    </section>
+  )
+}

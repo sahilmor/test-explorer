@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { Upload, X, FileText, Loader2, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { uploadQuestionBankAction } from '@/app/dashboard/admin/question-uploads/actions' 
 
@@ -48,32 +47,29 @@ export default function CsvUploadModal({
       {/* Trigger Button */}
       <button 
         onClick={() => setIsOpen(true)}
-        className="bg-black text-white px-5 py-3 rounded-xl font-bold flex items-center gap-2 hover:bg-gray-800 transition-all shadow-lg"
+        className="bg-brand text-brand-ink px-5 py-3 rounded-md font-bold flex items-center gap-2 hover:bg-brand-strong shadow-lg"
       >
-        <Upload className="w-4 h-4" /> Upload Questions
+         Upload Questions
       </button>
 
       {/* Modal Overlay */}
       {isOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-          <div className="bg-white w-full max-w-lg rounded-3xl p-8 shadow-2xl relative animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/50 p-4  ">
+          <div className="bg-surface w-full max-w-lg rounded-lg p-8 shadow-lg relative zoom-in-95 ">
             
             {/* Close Button */}
             <button 
               onClick={() => { setIsOpen(false); setFileName(null); }} 
-              className="absolute top-4 right-4 p-2 bg-gray-100 rounded-full hover:bg-gray-200 text-gray-500 transition-colors"
+              className="btn btn-ghost btn-sm absolute top-4 right-4"
             >
-              <X className="w-4 h-4" />
+              Close
             </button>
 
             {/* Header */}
             <div className="mb-6">
-              <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-xl flex items-center justify-center mb-4">
-                <FileText className="w-6 h-6" />
-              </div>
-              <h2 className="text-2xl font-black text-gray-900">Upload CSV</h2>
-              <p className="text-gray-500 text-sm mt-1">
-                Adding questions to: <span className="font-bold text-black">{subjectTitle}</span>
+              <h2 className="text-2xl font-bold text-ink">Upload CSV</h2>
+              <p className="text-ink-2 text-sm mt-1">
+                Adding questions to: <span className="font-bold text-ink">{subjectTitle}</span>
               </p>
             </div>
 
@@ -81,41 +77,41 @@ export default function CsvUploadModal({
             <form action={handleUpload} className="space-y-4">
               
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Batch Title</label>
+                <label className="block text-sm font-bold text-ink-2 mb-1">Batch Title</label>
                 <input 
                   name="title" 
                   placeholder="e.g. Organic Chemistry - Batch 1"
                   defaultValue={`Batch - ${new Date().toLocaleDateString()}`}
                   required 
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-black outline-none text-sm" 
+                  className="w-full px-4 py-3 rounded-md border border-line focus:ring-2 focus:ring-black outline-none text-sm" 
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">Description (Optional)</label>
+                <label className="block text-sm font-bold text-ink-2 mb-1">Description (Optional)</label>
                 <textarea 
                   name="description" 
                   placeholder="Notes about this batch..."
                   rows={2}
-                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:ring-2 focus:ring-black outline-none text-sm" 
+                  className="w-full px-4 py-3 rounded-md border border-line focus:ring-2 focus:ring-black outline-none text-sm" 
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-1">CSV File</label>
-                <div className={`border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center transition-all cursor-pointer relative group ${fileName ? 'border-green-400 bg-green-50' : 'border-gray-200 bg-gray-50 hover:bg-white hover:border-blue-400'}`}>
+                <label className="block text-sm font-bold text-ink-2 mb-1">CSV File</label>
+                <div className={`border-2 border-dashed rounded-md p-6 flex flex-col items-center justify-center  cursor-pointer relative group ${fileName ? 'border-brand bg-brand-soft' : 'border-line bg-surface-2 hover:bg-surface hover:border-brand'}`}>
                   
                   {/* Dynamic Visual Feedback */}
                   {fileName ? (
                     <>
-                      <CheckCircle2 className="w-8 h-8 text-green-500 mb-2" />
-                      <span className="text-xs font-bold text-green-700 text-center break-all px-4">{fileName}</span>
-                      <span className="text-[10px] text-green-600 mt-1">Click to change file</span>
+                      
+                      <span className="text-xs font-bold text-brand text-center break-all px-4">{fileName}</span>
+                      <span className="text-[10px] text-brand mt-1">Click to change file</span>
                     </>
                   ) : (
                     <>
-                      <Upload className="w-8 h-8 text-gray-300 mb-2 group-hover:text-blue-400" />
-                      <span className="text-xs font-bold text-gray-400 group-hover:text-blue-500">Click to browse CSV</span>
+                      
+                      <span className="text-xs font-bold text-ink-3 group-hover:text-brand">Click to browse CSV</span>
                     </>
                   )}
                   
@@ -128,7 +124,7 @@ export default function CsvUploadModal({
                     className="absolute inset-0 opacity-0 cursor-pointer" 
                   />
                 </div>
-                <p className="text-[10px] text-gray-400 mt-2 bg-gray-50 p-2 rounded border border-gray-100">
+                <p className="text-[10px] text-ink-3 mt-2 bg-surface-2 p-2 rounded border border-line">
                   <strong>Columns:</strong> description, question, option_a, option_b, option_c, option_d, correct_option, explanation
                 </p>
               </div>
@@ -136,9 +132,9 @@ export default function CsvUploadModal({
               <button 
                 type="submit" 
                 disabled={loading}
-                className="w-full py-3 bg-black text-white font-bold rounded-xl hover:bg-gray-800 transition-all flex items-center justify-center gap-2 mt-2"
+                className="w-full py-3 bg-brand text-brand-ink font-bold rounded-md hover:bg-brand-strong flex items-center justify-center gap-2 mt-2"
               >
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Upload & Process"}
+                {loading ? 'Uploading...' : 'Upload & Process'}
               </button>
             </form>
 

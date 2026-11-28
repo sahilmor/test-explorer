@@ -1,48 +1,36 @@
-import { headers } from "next/headers";
-import { createClient } from "@/lib/supabase/server"; 
+import type { Metadata } from "next";
+import { Fraunces, IBM_Plex_Sans } from "next/font/google";
+import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/layout/site-header";
-import "./globals.css";
+import SiteFooter from "@/components/layout/site-footer";
 import { Toaster } from "@/components/ui/sonner";
-import { Metadata } from "next"; // Import Metadata type
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import "./globals.css";
 
-// 1. ADD METADATA EXPORT
+const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-plex" });
+const serif = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-fraunces" });
+
 export const metadata: Metadata = {
-  title: "Test Explorer",
-  description: "Your learning journey starts here.",
-  icons: {
-    icon: "/favicon.ico", // This path works for both local and prod
-  },
+  title: { default: "Test Explorer", template: "%s | Test Explorer" },
+  description: "Full-length NEET UG mock tests with real exam timing, marking and a detailed result.",
 };
 
-export default async function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  let profile = null;
-  if (user) {
-    const { data } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", user.id)
-      .single();
-    profile = data;
-  }
-
-  const headersList = await headers();
-  const currentPath = headersList.get("x-current-path") || "/";
-  const isDashboard = currentPath.startsWith("/dashboard");
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await getCurrentUser();
+  const { data: profile } = user
+    ? await (await createClient()).from("profiles").select("full_name, role").eq("id", user.id).single()
+    : { data: null };
 
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen bg-gray-50 font-sans antialiased" suppressHydrationWarning={true}>
+    <html lang="en" suppressHydrationWarning className={`${plex.variable} ${serif.variable}`}>
+      <body className="flex min-h-screen flex-col">
         <ThemeProvider>
-          {!isDashboard && <SiteHeader user={user} profile={profile} />}
-          <main>{children}</main>
+          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[300] focus:rounded-md focus:bg-surface focus:px-4 focus:py-2">
+            Skip to content
+          </a>
+          <SiteHeader profile={profile} />
+          <main id="main" className="flex-1">{children}</main>
+          <SiteFooter />
           <Toaster />
         </ThemeProvider>
       </body>

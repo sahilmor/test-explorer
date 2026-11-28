@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { Trash2, Loader2 } from 'lucide-react'
 import { deleteBlueprintAction } from '@/app/dashboard/admin/blueprints/actions'
 import { toast } from 'sonner'
 import {
@@ -33,8 +32,8 @@ export default function BlueprintDelete({ id, title }: { id: string, title: stri
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <button disabled={loading} className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50">
-           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+        <button disabled={loading} className="btn btn-sm text-danger hover:bg-danger-soft rounded-lg disabled:opacity-50">
+           {loading ? 'Deleting...' : 'Delete'}
         </button>
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -46,7 +45,7 @@ export default function BlueprintDelete({ id, title }: { id: string, title: stri
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={handleDelete} className="bg-red-600 hover:bg-red-700">
+          <AlertDialogAction onClick={handleDelete} className="bg-danger bg-danger">
             Delete
           </AlertDialogAction>
         </AlertDialogFooter>

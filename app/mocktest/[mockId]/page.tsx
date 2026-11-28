@@ -1,74 +1,65 @@
+import type { Metadata } from 'next'
+import { notFound, redirect } from 'next/navigation'
 import MockTestInterface from '../MockTestInterface'
 import { createClient } from '@/lib/supabase/server'
 import { secondsLeft } from '@/lib/timing'
-import { notFound, redirect } from 'next/navigation'
+import type { Question } from '@/components/exam/types'
 
-export default async function MockExamPage({ 
-  params 
-}: { 
-  params: Promise<{ mockId: string }> 
-}) {
+type Row = {
+  position: number | null
+  question: {
+    id: string; text: string; direction: string | null; order_index: number
+    options: { id: string; text: string }[]
+    question_bank: { subject: { title: string } | null } | null
+  } | null
+}
+
+export const metadata: Metadata = { title: 'Mock test' }
+
+export default async function MockExamPage({ params }: { params: Promise<{ mockId: string }> }) {
   const { mockId } = await params
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return redirect('/login')
+  if (!user) return redirect(`/login?next=/mocktest/${mockId}`)
 
-  // 2. FETCH USER PROFILE (For Role Check & Mock Interface)
-  // Using user.id directly as it's standard for Supabase relations
-  const { data: userData } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .single()
+  const [{ data: profile }, { data: mock }] = await Promise.all([
+    supabase.from('profiles').select('full_name').eq('id', user.id).single(),
+    supabase
+      .from('mock_tests')
+      .select('title, course_id, duration_minutes, total_marks, marks_correct, marks_incorrect, marks_unattempted')
+      .eq('id', mockId)
+      .maybeSingle(),
+  ])
+  if (!mock) return notFound()
 
-  if (!userData) return notFound()
-    
+  // Questions without answers or explanations; those stay on the server
+  const { data: rows, error } = await supabase
+    .from('mock_test_questions')
+    .select(`position, question:questions (
+      id, text, direction, order_index,
+      options:question_options!question_options_question_id_fkey (id, text),
+      question_bank:question_banks (subject:subjects (title))
+    )`)
+    .eq('mock_test_id', mockId)
+  if (error) console.error('Questions fetch error:', error)
 
-  // 2. Fetch Mock Test Details
-  const { data: mockTest, error: mockError } = await supabase
-    .from('mock_tests')
-    .select('*')
-    .eq('id', mockId)
-    .single()
+  // Fixed order, so question numbers stay the same after a refresh
+  const questions: Question[] = ((rows ?? []) as unknown as Row[])
+    .filter((r): r is Row & { question: NonNullable<Row['question']> } => !!r.question)
+    .sort((a, b) =>
+      (a.position ?? Infinity) - (b.position ?? Infinity) ||
+      a.question.order_index - b.question.order_index ||
+      a.question.id.localeCompare(b.question.id))
+    .map(({ question: q }) => ({
+      id: q.id,
+      text: q.text,
+      direction: q.direction,
+      subject: q.question_bank?.subject?.title ?? 'General',
+      options: q.options,
+    }))
 
-  if (mockError || !mockTest) {
-    console.error("Mock Test fetch error:", mockError)
-    return notFound()
-  }
-
-  // 3. Fetch Questions linked to this Mock Test
-  const { data: questionsData, error: qError } = await supabase
-    .from('questions')
-    .select(`
-      id,
-      text, 
-      direction,
-      options:question_options (id, text),
-      mock_test_questions!inner(mock_test_id)
-    `)
-    .eq('mock_test_questions.mock_test_id', mockId)
-    // A fixed order, so question numbers stay the same after a refresh
-    .order('order_index')
-    .order('id')
-
-  if (qError) {
-    console.error("Questions fetch error:", qError)
-  }
-
-  // 4. Transform Data (FIXED TYPE ERROR HERE)
-  const questions = questionsData?.map((q: any) => ({
-    id: q.id,
-    // FIX 2: Map DB column 'text' to BOTH 'text' and 'question_text'
-    // This satisfies the TypeScript error requiring 'text'
-    text: q.text, 
-    direction: q.direction,
-    question_text: q.text, 
-    options: q.options,
-    marks: 4 // Default marks
-  })) || []
-
-  // 5. Resume a running attempt. A new one starts only when the student clicks begin
+  // Resume a running attempt. A new one starts only when the student presses Begin
   const { data: attempt } = await supabase
     .from('exam_attempts')
     .select('started_at, duration_minutes, answers')
@@ -77,17 +68,13 @@ export default async function MockExamPage({
     .eq('status', 'in_progress')
     .maybeSingle()
 
-  const resume = attempt
-    ? { secondsLeft: secondsLeft(attempt.started_at, attempt.duration_minutes), answers: attempt.answers }
-    : null
-  
   return (
-    <MockTestInterface 
-      exam={mockTest} 
-      questions={questions} 
-      mockId={mockId} 
-      resume={resume}
-      user={userData} 
+    <MockTestInterface
+      exam={{ ...mock, total_marks: Number(mock.total_marks), marks_correct: Number(mock.marks_correct), marks_incorrect: Number(mock.marks_incorrect), marks_unattempted: Number(mock.marks_unattempted) }}
+      questions={questions}
+      mockId={mockId}
+      candidate={profile?.full_name || 'Candidate'}
+      resume={attempt ? { secondsLeft: secondsLeft(attempt.started_at, attempt.duration_minutes), answers: attempt.answers } : null}
     />
   )
 }

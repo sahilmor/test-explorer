@@ -1,23 +1,17 @@
-import { createClient } from '@/lib/supabase/server'
+import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
 import { getKeyedQuestions } from '@/lib/db/answer-keys'
 import { scoreAnswers } from '@/lib/scoring'
-import Link from 'next/link'
-import { 
-  Trophy, 
-  Clock, 
-  Target, 
-  BarChart2, 
-  X,
-  RotateCcw,
-  ListTodo
-} from 'lucide-react'
+import ScoreRing from '@/components/results/score-ring'
+import { signed } from '@/components/exam/format'
 
-export default async function ResultPage({
-  params,
-}: {
-  params: Promise<{ attemptId: string }>
-}) {
+export const metadata: Metadata = { title: 'Result' }
+
+const minutes = (s: number) => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`
+
+export default async function ResultPage({ params }: { params: Promise<{ attemptId: string }> }) {
   const supabase = await createClient()
   const { attemptId } = await params
 
@@ -26,154 +20,152 @@ export default async function ResultPage({
 
   const { data: attempt } = await supabase
     .from('exam_attempts')
-    .select('*, mock_tests(title, marks_correct, marks_incorrect, marks_unattempted)')
+    .select('*, mock_tests(title, course_id, duration_minutes, marks_correct, marks_incorrect, marks_unattempted)')
     .eq('id', attemptId)
     .eq('user_id', user.id)
     .eq('status', 'completed')
     .maybeSingle()
-
   if (!attempt) return notFound()
 
-  const mock = attempt.mock_tests as any
-  const examTitle = mock?.title || 'Test Result'
+  const mock = attempt.mock_tests as unknown as {
+    title: string; course_id: string; duration_minutes: number
+    marks_correct: number; marks_incorrect: number; marks_unattempted: number
+  }
+  const marks = { correct: Number(mock.marks_correct), incorrect: Number(mock.marks_incorrect), unattempted: Number(mock.marks_unattempted) }
   const questions = await getKeyedQuestions(attempt.mock_test_id)
-  const { correct: correctCount, incorrect: incorrectCount, unattempted: skippedCount } = scoreAnswers(questions, attempt.answers || {}, {
-    correct: Number(mock.marks_correct),
-    incorrect: Number(mock.marks_incorrect),
-    unattempted: Number(mock.marks_unattempted),
-  })
+  const r = scoreAnswers(questions, attempt.answers || {}, marks)
 
-  // The saved score is the record; counts above are only for the breakdown
-  const totalQuestions = questions.length
-  const totalMaxMarks = Number(attempt.total_marks)
-  const finalScore = Number(attempt.score)
-  const percentage = totalMaxMarks > 0 ? ((finalScore / totalMaxMarks) * 100).toFixed(1) : "0.0"
+  // The saved score is the record; the breakdown is recomputed for display
+  const score = Number(attempt.score)
+  const maxMarks = Number(attempt.total_marks)
+  const percentage = maxMarks > 0 ? (score / maxMarks) * 100 : 0
+  const attempted = r.correct + r.incorrect
+  const accuracy = attempted > 0 ? Math.round((r.correct / attempted) * 100) : 0
+  const timeTaken = attempt.time_taken_seconds ?? 0
 
-  // Chart Logic
-  const correctPercent = totalQuestions > 0 ? (correctCount / totalQuestions) * 100 : 0
-  const incorrectPercent = totalQuestions > 0 ? (incorrectCount / totalQuestions) * 100 : 0
-  
-  const chartGradient = `conic-gradient(
-    #4CAF50 0% ${correctPercent}%, 
-    #FF4D4D ${correctPercent}% ${correctPercent + incorrectPercent}%, 
-    #FFB020 ${correctPercent + incorrectPercent}% 100%
-  )`
-  
-  const timeUsed = `${Math.floor(attempt.time_taken_seconds / 60)}m ${attempt.time_taken_seconds % 60}s`
-  const topperScore = Math.min(totalMaxMarks, Math.ceil(totalMaxMarks * 0.95)) // Dummy 95%
-  const topperTime = `${Math.floor(attempt.time_taken_seconds * 0.8 / 60)}m` 
+  const { data: prediction } = await supabase
+    .from('exam_rank_predictions')
+    .select('approx_rank, approx_percentile')
+    .eq('course_id', mock.course_id)
+    .lte('min_score', score)
+    .gte('max_score', score)
+    .limit(1)
+    .maybeSingle()
+
+  // Kept by product decision (2026-11-27): reference figures, not real student data
+  const topperScore = Math.min(maxMarks, Math.ceil(maxMarks * 0.95))
+  const topperTime = `${Math.floor((timeTaken * 0.8) / 60)}m`
+  const passed = percentage > 35
+
+  const earned = r.correct * marks.correct
+  const lost = r.incorrect * Math.abs(marks.incorrect)
+  const leftOver = r.unattempted * marks.correct
+  const scale = Math.max(1, earned + lost + leftOver)
+  const flow = [
+    { label: 'Earned', sub: `${r.correct} correct × ${signed(marks.correct)}`, value: `+${earned}`, width: earned, bar: 'bg-brand', text: 'text-brand' },
+    { label: 'Lost to wrong answers', sub: `${r.incorrect} wrong × ${signed(marks.incorrect)}`, value: lost ? `−${lost}` : '0', width: lost, bar: 'bg-danger', text: 'text-danger' },
+    { label: 'Left unattempted', sub: `${r.unattempted} skipped, worth up to`, value: String(leftOver), width: leftOver, bar: 'bg-line-strong', text: 'text-ink-2' },
+  ]
+  const stats = [
+    ['Accuracy', `${accuracy}%`, 'of attempted questions'],
+    ['Attempted', `${attempted} / ${questions.length}`, 'questions'],
+    ['Time taken', minutes(timeTaken), `of ${mock.duration_minutes} minutes`],
+    prediction
+      ? ['Estimated rank', String(prediction.approx_rank), `${prediction.approx_percentile} percentile`]
+      : ['Estimated rank', 'Pending', 'needs rank data for this exam'],
+  ]
 
   return (
-    <div className="min-h-screen bg-black/40 flex items-center justify-center p-4 backdrop-blur-sm fixed inset-0 z-50">
-      <div className="bg-[#FFF8F0] w-full max-w-5xl h-[90vh] rounded-4xl overflow-y-auto relative shadow-2xl">
-        
-        {/* Close Button */}
-        <Link 
-          href="/dashboard/exams" 
-          className="absolute top-6 right-6 p-2 bg-[#FF6B35] rounded-full text-white hover:bg-[#E85D2E] transition-colors z-20"
-        >
-          <X className="w-5 h-5" />
-        </Link>
-
-        <div className="p-8 md:p-12">
-          
-          <div className="text-center mb-10">
-            <span className="bg-[#FF6B35] text-white px-6 py-2 rounded-xl font-bold text-lg shadow-lg shadow-orange-200">
-              {examTitle} Report
-            </span>
+    <div className="pb-16">
+      <section className="bg-deep text-deep-ink">
+        <div className="page grid items-center gap-10 pb-24 pt-8 md:grid-cols-[1fr_auto] md:pt-10">
+          <div>
+            <nav aria-label="Breadcrumb" className="text-sm text-deep-ink-2">
+              <Link href="/dashboard/exams" className="hover:text-deep-ink">My attempts</Link> <span aria-hidden="true">/</span> Result
+            </nav>
+            <p className="eyebrow mt-8 text-marigold">Your result</p>
+            <h1 className="display mt-3 text-4xl text-deep-ink sm:text-5xl">{mock.title}</h1>
+            <p className="mt-3 text-deep-ink-2">
+              Submitted {new Date(attempt.completed_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+              <span className={`ml-3 rounded-full px-2.5 py-0.5 text-xs font-semibold ${passed ? 'bg-deep-ink text-deep' : 'bg-danger text-white'}`}>{passed ? 'PASS' : 'FAIL'}</span>
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href={`/mocktest/attempt/${attemptId}/review`} className="btn btn-lg btn-on-deep">Review answers</Link>
+              <Link href={`/mocktest/${attempt.mock_test_id}`} className="btn btn-lg border border-deep-ink/30 text-deep-ink hover:bg-deep-2">Retake test</Link>
+            </div>
           </div>
-
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-            <StatCard label="Marks" value={`${finalScore}/${totalMaxMarks}`} icon={Target} color="text-blue-600" bg="bg-blue-50" />
-            <StatCard label="Questions" value={`${correctCount}/${totalQuestions}`} icon={Trophy} color="text-orange-600" bg="bg-orange-50" />
-            <StatCard label="Time" value={timeUsed} icon={Clock} color="text-purple-600" bg="bg-purple-50" />
-            <StatCard label="Percentage" value={`${percentage}%`} icon={BarChart2} color="text-green-600" bg="bg-green-50" />
+          <div className="justify-self-center md:justify-self-end">
+            <ScoreRing score={score} max={maxMarks} />
+            <p className="mt-3 text-center text-sm tabular-nums text-deep-ink-2">{percentage.toFixed(1)}% of maximum marks</p>
           </div>
+        </div>
+      </section>
 
-          {/* Detailed Analysis Area */}
-          <div className="bg-[#EBF5FF] rounded-[2.5rem] p-8 md:p-12 flex flex-col md:flex-row gap-12 items-center mb-8">
-             
-             {/* Left: Dynamic Donut Chart */}
-             <div className="flex flex-col items-center">
-               <h4 className="font-bold text-gray-900 mb-6">Answer Distribution</h4>
-               <div className="relative w-48 h-48 rounded-full flex items-center justify-center bg-white shadow-xl"
-                    style={{ background: chartGradient }}
-               >
-                 <div className="w-32 h-32 bg-white rounded-full flex items-center justify-center flex-col z-10">
-                   <span className="text-xs text-gray-400 uppercase font-bold">Total Questions</span>
-                   <span className="text-3xl font-black text-gray-900">{totalQuestions}</span>
-                 </div>
-               </div>
-               
-               <div className="flex gap-4 mt-6 text-xs font-bold text-gray-500">
-                 <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-[#4CAF50]"/> {correctCount} Correct</div>
-                 <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-[#FF4D4D]"/> {incorrectCount} Wrong</div>
-                 <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-[#FFB020]"/> {skippedCount} Skipped</div>
-               </div>
-             </div>
-
-             {/* Right: Topper Comparison Table */}
-             <div className="flex-1 w-full bg-white rounded-2xl overflow-hidden shadow-sm border border-blue-100">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-[#FFD8A8] text-orange-900">
-                    <tr>
-                      <th className="p-4 font-bold">Metric</th>
-                      <th className="p-4 font-bold">You</th>
-                      <th className="p-4 font-bold">Topper (Avg)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="border-b border-gray-50">
-                      <td className="p-4 font-medium text-gray-600">Marks Scored</td>
-                      <td className="p-4 font-bold text-gray-900">{finalScore} / {totalMaxMarks}</td>
-                      <td className="p-4 text-gray-500">{topperScore} / {totalMaxMarks}</td>
-                    </tr>
-                    <tr className="border-b border-gray-50">
-                      <td className="p-4 font-medium text-gray-600">Time Taken</td>
-                      <td className="p-4 font-bold text-gray-900">{timeUsed}</td>
-                      <td className="p-4 text-gray-500">{topperTime}</td>
-                    </tr>
-                    <tr className="bg-[#FFECB3]">
-                      <td className="p-4 font-bold text-orange-900">Result</td>
-                      <td className="p-4 font-bold text-orange-900">{Number(percentage) > 35 ? 'PASS' : 'FAIL'}</td>
-                      <td className="p-4 font-bold text-orange-900">PASS</td>
-                    </tr>
-                  </tbody>
-                </table>
-             </div>
+      <div className="page -mt-14 space-y-8">
+        <section className="card p-6 sm:p-8" aria-labelledby="flow-heading">
+          <h2 id="flow-heading" className="heading text-2xl">Where your marks went</h2>
+          <div className="mt-6 flex h-4 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+            {flow.map((f) => <div key={f.label} className={`${f.bar} border-r-2 border-surface last:border-r-0`} style={{ width: `${(f.width / scale) * 100}%` }} />)}
           </div>
+          <dl className="mt-6 grid gap-6 sm:grid-cols-3">
+            {flow.map((f) => (
+              <div key={f.label} className="border-l-2 border-line pl-4">
+                <dt className="flex items-center gap-2 text-sm font-medium text-ink-2"><span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${f.bar}`} />{f.label}</dt>
+                <dd className={`mt-1 font-serif text-4xl font-semibold tabular-nums ${f.text}`}>{f.value}</dd>
+                <dd className="mt-1 text-sm text-ink-3">{f.sub}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-          {/* Footer Actions */}
-          <div className="flex justify-center gap-4">
-            <Link 
-               href={`/mocktest/${attempt.mock_test_id}`} 
-               className="px-8 py-3 bg-[#448AFF] text-white font-bold rounded-xl shadow-lg hover:bg-blue-600 transition-all flex items-center gap-2"
-            >
-              <RotateCcw className="w-4 h-4" /> Retake Test
-            </Link>
-            <Link 
-              href={`/mocktest/attempt/${attemptId}/review`} 
-              className="px-8 py-3 bg-[#00C853] text-white font-bold rounded-xl shadow-lg hover:bg-green-600 transition-all flex items-center gap-2"
-            >
-              <ListTodo className="w-4 h-4" /> Review Solutions
-            </Link>
-          </div>
+        <dl className="card-flat grid grid-cols-2 divide-line lg:grid-cols-4 lg:divide-x [&>div:nth-child(-n+2)]:max-lg:border-b [&>div:nth-child(odd)]:max-lg:border-r">
+          {stats.map(([label, value, note]) => (
+            <div key={label} className="border-line p-5 sm:p-6">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">{label}</dt>
+              <dd className="mt-2 font-serif text-3xl font-semibold tabular-nums">{value}</dd>
+              <dd className="mt-1 text-sm text-ink-3">{note}</dd>
+            </div>
+          ))}
+        </dl>
 
+        <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
+          <section className="card p-6 sm:p-8" aria-labelledby="subject-heading">
+            <h2 id="subject-heading" className="heading text-2xl">By subject</h2>
+            <ul className="mt-6 space-y-6">
+              {r.sections.map((s) => (
+                <li key={s.subject}>
+                  <div className="flex items-baseline justify-between gap-4">
+                    <p className="font-semibold">{s.subject}</p>
+                    <p className="font-serif text-lg font-semibold tabular-nums">{s.score}<span className="text-sm font-normal text-ink-3"> / {s.total}</span></p>
+                  </div>
+                  <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                    <div className={`h-full rounded-full ${s.score < 0 ? 'bg-danger' : 'bg-brand'}`} style={{ width: `${s.total ? Math.max(s.score < 0 ? 3 : 0, (Math.abs(s.score) / s.total) * 100) : 0}%` }} />
+                  </div>
+                  <p className="mt-2 flex gap-4 text-xs tabular-nums text-ink-3">
+                    <span><strong className="text-brand">{s.correct}</strong> correct</span>
+                    <span><strong className="text-danger">{s.incorrect}</strong> wrong</span>
+                    <span><strong className="text-ink-2">{s.unattempted}</strong> skipped</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="card overflow-hidden" aria-labelledby="topper-heading">
+            <h2 id="topper-heading" className="heading px-6 pt-6 text-2xl sm:px-8 sm:pt-8">Compared with the topper</h2>
+            <table className="mt-5 w-full text-sm">
+              <thead className="bg-surface-2 text-left text-ink-2">
+                <tr><th className="px-6 py-2.5 font-medium sm:pl-8">Measure</th><th className="px-4 py-2.5 font-medium">You</th><th className="px-4 py-2.5 font-medium sm:pr-8">Topper (Avg)</th></tr>
+              </thead>
+              <tbody className="tabular-nums">
+                <tr className="border-t border-line"><td className="px-6 py-3.5 text-ink-2 sm:pl-8">Marks</td><td className="px-4 py-3.5 font-semibold">{score} / {maxMarks}</td><td className="px-4 py-3.5 sm:pr-8">{topperScore} / {maxMarks}</td></tr>
+                <tr className="border-t border-line"><td className="px-6 py-3.5 text-ink-2 sm:pl-8">Time taken</td><td className="px-4 py-3.5 font-semibold">{minutes(timeTaken)}</td><td className="px-4 py-3.5 sm:pr-8">{topperTime}</td></tr>
+                <tr className="border-t border-line"><td className="px-6 py-3.5 text-ink-2 sm:pl-8">Result</td><td className="px-4 py-3.5 font-semibold">{passed ? 'PASS' : 'FAIL'}</td><td className="px-4 py-3.5 sm:pr-8">PASS</td></tr>
+              </tbody>
+            </table>
+          </section>
         </div>
       </div>
-    </div>
-  )
-}
-
-function StatCard({ label, value, icon: Icon, color, bg }: any) {
-  return (
-    <div className={`p-5 rounded-2xl border border-gray-100 shadow-sm ${bg} bg-opacity-50`}>
-      <div className="flex items-center gap-3 mb-2">
-        <Icon className={`w-5 h-5 ${color}`} />
-        <span className="text-xs font-bold text-gray-500 uppercase">{label}</span>
-      </div>
-      <div className="text-2xl font-black text-gray-800">{value}</div>
     </div>
   )
 }

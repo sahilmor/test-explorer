@@ -10,7 +10,7 @@ export default async function AdminMockTestsPage() {
     .select('*')
     .order('title')
 
-  if (catError) return <div className="p-8 text-red-500">Error: {catError.message}</div>
+  if (catError) return <div className="p-8 text-danger">Error: {catError.message}</div>
 
   // 2. Fetch Mocks
   const { data: mockTests, error: mockError } = await supabase
@@ -27,7 +27,7 @@ export default async function AdminMockTestsPage() {
     .is('subject_id', null)
     .order('created_at', { ascending: false })
 
-  if (mockError) return <div className="p-8 text-red-500">Error loading mocks: {mockError.message}</div>
+  if (mockError) return <div className="p-8 text-danger">Error loading mocks: {mockError.message}</div>
 
   // 3. Group Mocks by Category
   const mocksByCategoryId: Record<string, any[]> = {}
@@ -45,8 +45,8 @@ export default async function AdminMockTestsPage() {
     <div className="p-8 max-w-7xl mx-auto">
       <div className="flex items-center justify-between mb-10">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Mock Tests Repository</h1>
-          <p className="text-gray-500 mt-1">Manage all your generated mock tests here.</p>
+          <h1 className="text-3xl font-bold text-ink">Mock Tests Repository</h1>
+          <p className="text-ink-2 mt-1">Manage all your generated mock tests here.</p>
         </div>
       </div>
 
@@ -64,9 +64,9 @@ export default async function AdminMockTestsPage() {
         })}
 
         {(!categories || categories.length === 0) && (
-          <div className="text-center p-20 bg-gray-50 rounded-3xl border border-dashed border-gray-200">
-            <h3 className="text-lg font-bold text-gray-900">No Categories Found</h3>
-            <p className="text-gray-500">Please create categories (streams) first.</p>
+          <div className="text-center p-20 bg-surface-2 rounded-lg border border-dashed border-line">
+            <h3 className="text-lg font-bold text-ink">No Categories Found</h3>
+            <p className="text-ink-2">Please create categories (streams) first.</p>
           </div>
         )}
       </div>

@@ -1,115 +1,114 @@
-import { createClient } from '@/lib/supabase/server'
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import { FileText, Trophy, Calendar, BarChart2, ListTodo } from 'lucide-react'
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import TrendChart from '@/components/results/trend-chart'
 
-export default async function MyExamsPage() {
+export const metadata: Metadata = { title: 'My attempts' }
+
+export default async function MyAttemptsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) return <div>Please login.</div>
+  if (!user) return redirect('/login?next=/dashboard/exams')
 
   const { data: attempts } = await supabase
     .from('exam_attempts')
-    .select('*, mock_tests (title)')
+    .select('id, status, score, total_marks, percentage, completed_at, mock_test_id, mock_tests (title)')
     .eq('user_id', user.id)
-    .eq('status', 'completed')
-    .order('completed_at', { ascending: true })
+    .order('started_at', { ascending: false })
+
+  const open = (attempts ?? []).filter((a) => a.status === 'in_progress')
+  const done = (attempts ?? []).filter((a) => a.status === 'completed')
+  const title = (a: { mock_tests: unknown }) => (a.mock_tests as { title?: string } | null)?.title ?? 'Mock test'
+  const pct = (a: { percentage: number | null }) => Number(a.percentage ?? 0)
+  const date = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString('en-IN', opts)
+
+  const summary = done.length
+    ? [
+        ['Tests taken', String(done.length)],
+        ['Best', `${Math.round(Math.max(...done.map(pct)))}%`],
+        ['Average', `${Math.round(done.reduce((s, a) => s + pct(a), 0) / done.length)}%`],
+        ['Latest', `${Math.round(pct(done[0]))}%`],
+      ]
+    : []
+  const trend = [...done].reverse().map((a) => ({ label: date(a.completed_at!, { day: 'numeric', month: 'short' }), value: pct(a) }))
 
   return (
-    <div className="max-w-5xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-3xl font-black text-gray-900">My Exam History</h1>
-        <p className="text-gray-500">A complete record of your mock tests.</p>
-      </div>
-
-      <div className="bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm">
-        {(!attempts || attempts.length === 0) ? (
-          <div className="p-12 text-center">
-             <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-               <FileText className="w-8 h-8 text-gray-400" />
-             </div>
-             <h3 className="text-lg font-bold text-gray-900 mb-2">No Exams Found</h3>
-             <p className="text-gray-500 mb-6">Start practicing to see your history here.</p>
-             <Link href="/categories" className="bg-black text-white px-6 py-2.5 rounded-xl font-bold hover:bg-gray-800 transition-colors">
-               Browse Tests
-             </Link>
-          </div>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {attempts.map((attempt) => {
-              const testData = attempt.mock_tests
-              if (!testData) return null
-
-              const type = 'mock'
-              const title = testData.title
-              const resultLink = `/mocktest/attempt/${attempt.id}/result`
-              const reviewLink = `/mocktest/attempt/${attempt.id}/review`
-
-              const date = new Date(attempt.started_at).toLocaleDateString('en-US', { 
-                weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' 
-              })
-              const time = new Date(attempt.started_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-
-              const badgeColor = 'bg-blue-50 text-blue-700'
-              const iconColor = 'bg-blue-100 text-blue-600'
-
-              return (
-                <div key={attempt.id} className="p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:bg-gray-50 transition-colors">
-                   
-                   <div className="flex items-start gap-4 flex-1">
-                      <div className={`mt-1 w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${iconColor}`}>
-                         <Trophy className="w-6 h-6" />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-bold text-gray-900 line-clamp-1">{title}</h3>
-                        <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 mt-1 font-medium">
-                           <span className={`px-2 py-0.5 rounded text-xs uppercase font-bold tracking-wide ${badgeColor}`}>
-                             {type}
-                           </span>
-                           <span className="flex items-center gap-1">
-                             <Calendar className="w-3.5 h-3.5" /> {date} <span className="text-gray-300">|</span> {time}
-                           </span>
-                        </div>
-                      </div>
-                   </div>
-
-                   <div className="flex flex-wrap items-center gap-4 md:gap-8 border-t md:border-t-0 border-gray-100 pt-4 md:pt-0">
-                      {/* Score Stats */}
-                      <div className="flex gap-6 mr-4">
-                        <div>
-                          <div className="text-xs font-bold text-gray-400 uppercase tracking-wider">Score</div>
-                          <div className="text-lg font-black text-gray-900">{attempt.score} <span className="text-sm text-gray-400 font-medium">/ {attempt.total_marks}</span></div>
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-gray-400 uppercase tracking-wider">Accuracy</div>
-                          <div className={`text-lg font-black ${attempt.percentage >= 70 ? 'text-green-600' : attempt.percentage >= 40 ? 'text-yellow-600' : 'text-red-600'}`}>
-                            {attempt.percentage ? attempt.percentage.toFixed(0) : 0}%
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Action Buttons */}
-                      <div className="flex items-center gap-2">
-                        <Link 
-                          href={resultLink}
-                          className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-700 hover:text-black hover:border-black transition-all flex items-center gap-2"
-                        >
-                          <BarChart2 className="w-4 h-4" /> Result
-                        </Link>
-                        <Link 
-                          href={reviewLink}
-                          className="px-4 py-2 bg-black text-white border border-black rounded-lg text-sm font-bold hover:bg-gray-800 transition-all flex items-center gap-2"
-                        >
-                          <ListTodo className="w-4 h-4" /> Review
-                        </Link>
-                      </div>
-                   </div>
-
+    <div className="pb-16">
+      <section className="border-b border-line bg-surface">
+        <div className="page py-10 sm:py-14">
+          <p className="eyebrow">My attempts</p>
+          <h1 className="display mt-3 text-4xl sm:text-5xl">Your progress</h1>
+          {summary.length > 0 ? (
+            <dl className="mt-8 grid grid-cols-2 gap-y-6 sm:grid-cols-4 sm:divide-x sm:divide-line">
+              {summary.map(([label, value]) => (
+                <div key={label} className="sm:px-6 sm:first:pl-0">
+                  <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">{label}</dt>
+                  <dd className="mt-1.5 font-serif text-4xl font-semibold tabular-nums">{value}</dd>
                 </div>
-              )
-            })}
-          </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-3 max-w-xl text-lg text-ink-2">Take a mock and your scores, trend and answer reviews will build up here.</p>
+          )}
+        </div>
+      </section>
+
+      <div className="page space-y-10 pt-10">
+        {open.length > 0 && (
+          <section aria-labelledby="open-heading">
+            <h2 id="open-heading" className="heading text-2xl">Still running</h2>
+            <ul className="mt-4 space-y-2">
+              {open.map((a) => (
+                <li key={a.id} className="flex items-center gap-4 rounded-lg border-[1.5px] border-flag bg-flag-soft p-4">
+                  <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-flag" />
+                  <p className="min-w-0 flex-1 font-semibold">{title(a)}</p>
+                  <Link href={`/mocktest/${a.mock_test_id}`} className="btn btn-primary btn-sm">Resume</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
+
+        {trend.length >= 2 && (
+          <section className="card p-6 sm:p-8" aria-labelledby="trend-heading">
+            <h2 id="trend-heading" className="heading text-2xl">Score trend</h2>
+            <p className="mt-1 text-sm text-ink-3">Percentage of maximum marks, oldest first.</p>
+            <div className="mt-6"><TrendChart points={trend} /></div>
+          </section>
+        )}
+
+        <section aria-labelledby="done-heading">
+          <h2 id="done-heading" className="heading text-2xl">Completed tests</h2>
+          {done.length === 0 ? (
+            <div className="card mt-4 p-10 text-center">
+              <p className="font-serif text-2xl font-semibold">No completed tests yet</p>
+              <p className="mt-2 text-ink-2">Your first result will appear here.</p>
+              <Link href="/categories" className="btn btn-primary mt-6">Take your first mock</Link>
+            </div>
+          ) : (
+            <ul className="card mt-4 divide-y divide-line">
+              {done.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{title(a)}</p>
+                    <p className="mt-0.5 text-sm text-ink-3">{date(a.completed_at!, { dateStyle: 'medium' })}</p>
+                  </div>
+                  <div className="w-40">
+                    <p className="text-right font-serif text-xl font-semibold tabular-nums">{Number(a.score)}<span className="text-sm font-normal text-ink-3"> / {Number(a.total_marks)}</span></p>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                      <div className="h-full rounded-full bg-brand" style={{ width: `${Math.max(0, pct(a))}%` }} />
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Link href={`/mocktest/attempt/${a.id}/result`} className="btn btn-secondary btn-sm">Result</Link>
+                    <Link href={`/mocktest/attempt/${a.id}/review`} className="btn btn-ghost btn-sm">Review</Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
     </div>
   )

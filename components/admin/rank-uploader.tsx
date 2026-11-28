@@ -1,18 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { 
-  ChevronRight, 
-  ChevronDown, 
-  Folder, 
-  FileSpreadsheet, 
-  Upload, 
-  Trash2, 
-  CheckCircle, 
-  Loader2, 
-  X, 
-  Eye 
-} from 'lucide-react'
 import { uploadRankDataAction, deleteRankDataAction } from '@/app/dashboard/admin/rank-prediction/actions'
 import { toast } from 'sonner'
 
@@ -52,7 +40,7 @@ export default function RankUploader({ streams }: { streams: any[] }) {
       return
     }
 
-    // ✅ FIX: Manually append the file from state, 
+    // FIX: Manually append the file from state, 
     // because the input might be hidden in the DOM
     formData.set('csv_file', file) 
 
@@ -91,55 +79,52 @@ export default function RankUploader({ streams }: { streams: any[] }) {
       {/* LEFT: Hierarchy Tree */}
       <div className="w-full lg:max-w-2xl space-y-4">
         {streams.map((stream) => (
-          <div key={stream.id} className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+          <div key={stream.id} className="bg-surface border border-line rounded-md overflow-hidden shadow-sm">
             <button 
               onClick={() => toggleStream(stream.id)}
-              className="w-full flex items-center justify-between p-4 hover:bg-gray-50 text-left transition-colors"
+              className="w-full flex items-center justify-between p-4 hover:bg-surface-2 text-left "
             >
               <div className="flex items-center gap-3">
-                 {openStreams[stream.id] ? <ChevronDown className="w-5 h-5 text-gray-400"/> : <ChevronRight className="w-5 h-5 text-gray-400"/>}
-                 <span className="text-lg font-bold text-gray-900">{stream.title}</span>
+                 <span aria-hidden="true" className="inline-block w-4 text-center text-ink-3">{openStreams[stream.id] ? '−' : '+'}</span>
+                 <span className="text-lg font-bold text-ink">{stream.title}</span>
               </div>
             </button>
 
             {openStreams[stream.id] && (
-              <div className="bg-gray-50/50 p-4 border-t border-gray-100 space-y-3 animate-in fade-in slide-in-from-top-2">
+              <div className="bg-surface-2 p-4 border-t border-line space-y-3 slide-in-">
                  {stream.courses?.map((course: any) => {
                     const hasData = course.exam_rank_predictions?.[0]?.count > 0
 
                     return (
-                      <div key={course.id} className="bg-white p-4 rounded-xl border border-gray-200 flex items-center justify-between shadow-sm hover:shadow-md transition-all group">
+                      <div key={course.id} className="bg-surface p-4 rounded-md border border-line flex items-center justify-between shadow-sm group">
                          <div className="flex items-center gap-3">
-                            <div className="p-2.5 bg-blue-50 text-blue-600 rounded-lg group-hover:bg-blue-100 transition-colors">
-                               <Folder className="w-5 h-5" />
-                            </div>
                             <div>
-                               <h4 className="font-bold text-gray-900">{course.title}</h4>
-                               <p className="text-xs text-gray-500 font-medium">Exam / Course Level</p>
+                               <h4 className="font-bold text-ink">{course.title}</h4>
+                               <p className="text-xs text-ink-2 font-medium">Exam / Course Level</p>
                             </div>
                          </div>
 
                          <div className="flex items-center gap-2">
                             {hasData ? (
                               <>
-                                <span className="flex items-center gap-1 text-xs font-bold bg-green-100 text-green-700 px-3 py-1.5 rounded-full border border-green-200">
-                                  <CheckCircle className="w-3.5 h-3.5" /> UPLOADED
+                                <span className="flex items-center gap-1 text-xs font-bold bg-brand-soft text-brand px-3 py-1.5 rounded-full border border-brand">
+                                   UPLOADED
                                 </span>
                                 <button 
                                   onClick={() => handleDelete(course.id)}
                                   disabled={loading}
-                                  className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                  className="p-2 text-danger hover:bg-danger-soft rounded-lg "
                                   title="Delete Data"
                                 >
-                                  {loading ? <Loader2 className="w-4 h-4 animate-spin"/> : <Trash2 className="w-4 h-4" />}
+                                  {loading ? 'Deleting...' : 'Delete'}
                                 </button>
                               </>
                             ) : (
                               <button 
                                 onClick={() => { setSelectedCourse(course); clearFile(); }}
-                                className="flex items-center gap-2 text-xs font-bold bg-black text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition-all shadow-md hover:shadow-lg"
+                                className="flex items-center gap-2 text-xs font-bold bg-brand text-brand-ink px-4 py-2 rounded-lg hover:bg-brand-strong shadow-md "
                               >
-                                <Upload className="w-3.5 h-3.5" /> Upload CSV
+                                 Upload CSV
                               </button>
                             )}
                          </div>
@@ -148,7 +133,7 @@ export default function RankUploader({ streams }: { streams: any[] }) {
                  })}
                  
                  {(!stream.courses || stream.courses.length === 0) && (
-                    <div className="text-sm text-gray-400 italic pl-2 py-2">No exams/courses found in this stream.</div>
+                    <div className="text-sm text-ink-3 italic pl-2 py-2">No exams/courses found in this stream.</div>
                  )}
               </div>
             )}
@@ -158,33 +143,30 @@ export default function RankUploader({ streams }: { streams: any[] }) {
 
       {/* RIGHT: Upload Panel (Sticky) */}
       {selectedCourse && (
-        <div className="w-full lg:w-96 bg-white border border-gray-200 rounded-3xl p-6 h-fit sticky top-8 shadow-2xl animate-in slide-in-from-right-8 duration-300 z-10">
+        <div className="w-full lg:w-96 bg-surface border border-line rounded-lg p-6 h-fit sticky top-8 shadow-lg slide-in-  z-10">
            
            {/* Header */}
            <div className="flex items-center justify-between mb-6">
              <div className="flex items-center gap-3">
-                <div className="p-3 bg-black text-white rounded-xl shadow-lg">
-                   <FileSpreadsheet className="w-6 h-6" />
-                </div>
                 <div>
-                   <h3 className="text-lg font-black text-gray-900 leading-tight">Upload Config</h3>
-                   <p className="text-xs text-gray-500 font-medium truncate max-w-[150px]">{selectedCourse.title}</p>
+                   <h3 className="text-lg font-bold text-ink leading-tight">Upload Config</h3>
+                   <p className="text-xs text-ink-2 font-medium truncate max-w-[150px]">{selectedCourse.title}</p>
                 </div>
              </div>
-             <button onClick={() => !loading && setSelectedCourse(null)} className="p-2 hover:bg-gray-100 rounded-full text-gray-400">
-               <X className="w-5 h-5" />
+             <button onClick={() => !loading && setSelectedCourse(null)} className="p-2 hover:bg-surface-2 rounded-full text-ink-3">
+               Close
              </button>
            </div>
 
            {/* Preview / Instructions */}
            {!file ? (
-             <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 mb-6">
-                <h4 className="font-bold text-blue-900 text-xs uppercase mb-2 flex items-center gap-2">
-                   <CheckCircle className="w-3 h-3" /> Required CSV Headers
+             <div className="bg-brand-soft p-4 rounded-md border border-brand mb-6">
+                <h4 className="font-bold text-brand text-xs uppercase mb-2 flex items-center gap-2">
+                    Required CSV Headers
                 </h4>
-                <code className="block text-[10px] bg-white p-3 rounded-lg border border-blue-100 text-gray-600 font-mono leading-relaxed">
+                <code className="block text-[10px] bg-surface p-3 rounded-lg border border-brand text-ink-2 font-mono leading-relaxed">
                   min_score, max_score, rank, percentile<br/>
-                  <span className="text-gray-400">Example:</span><br/>
+                  <span className="text-ink-3">Example:</span><br/>
                   0, 50, 50000+, 40-50<br/>
                   51, 100, 10000-20000, 80-85
                 </code>
@@ -192,27 +174,27 @@ export default function RankUploader({ streams }: { streams: any[] }) {
            ) : (
              <div className="mb-6">
                <div className="flex items-center justify-between mb-2">
-                 <h4 className="text-xs font-bold text-gray-500 uppercase flex items-center gap-1">
-                   <Eye className="w-3 h-3" /> File Preview
+                 <h4 className="text-xs font-bold text-ink-2 uppercase flex items-center gap-1">
+                    File Preview
                  </h4>
-                 <button onClick={clearFile} disabled={loading} className="text-[10px] text-red-500 font-bold hover:underline disabled:opacity-50">Remove File</button>
+                 <button onClick={clearFile} disabled={loading} className="text-[10px] text-danger font-bold hover:underline disabled:opacity-50">Remove File</button>
                </div>
-               <div className="bg-gray-50 rounded-xl border border-gray-200 p-3 overflow-x-auto">
+               <div className="bg-surface-2 rounded-md border border-line p-3 overflow-x-auto">
                  <table className="w-full text-[10px] text-left">
                    <thead>
-                     <tr className="border-b border-gray-200 text-gray-400">
+                     <tr className="border-b border-line text-ink-3">
                        {previewData[0]?.map((h, i) => <th key={i} className="p-1 font-bold">{h}</th>)}
                      </tr>
                    </thead>
                    <tbody>
                      {previewData.slice(1).map((row, i) => (
-                       <tr key={i} className="border-b border-gray-100 last:border-0">
-                         {row.map((cell, j) => <td key={j} className="p-1 text-gray-700 truncate max-w-[60px]">{cell}</td>)}
+                       <tr key={i} className="border-b border-line last:border-0">
+                         {row.map((cell, j) => <td key={j} className="p-1 text-ink-2 truncate max-w-[60px]">{cell}</td>)}
                        </tr>
                      ))}
                    </tbody>
                  </table>
-                 {previewData.length > 5 && <div className="text-[10px] text-gray-400 text-center mt-2 italic">... and more rows</div>}
+                 {previewData.length > 5 && <div className="text-[10px] text-ink-3 text-center mt-2 italic">... and more rows</div>}
                </div>
              </div>
            )}
@@ -222,9 +204,9 @@ export default function RankUploader({ streams }: { streams: any[] }) {
               
               {/* File Input Area - Hidden when file is selected but kept in state */}
               {!file && (
-                <div className="border-2 border-dashed border-gray-200 rounded-2xl p-8 flex flex-col items-center justify-center text-center hover:bg-gray-50 hover:border-blue-400 transition-all cursor-pointer relative group">
-                   <Upload className="w-8 h-8 text-gray-300 group-hover:text-blue-500 transition-colors mb-2" />
-                   <span className="text-xs font-bold text-gray-500 group-hover:text-gray-900">Click to select CSV file</span>
+                <div className="border-2 border-dashed border-line rounded-lg p-8 flex flex-col items-center justify-center text-center hover:bg-surface-2 hover:border-brand cursor-pointer relative group">
+                   
+                   <span className="text-xs font-bold text-ink-2 group-hover:text-ink">Click to select CSV file</span>
                    <input type="file" accept=".csv" required onChange={handleFileChange} className="absolute inset-0 opacity-0 cursor-pointer" />
                 </div>
               )}
@@ -235,22 +217,22 @@ export default function RankUploader({ streams }: { streams: any[] }) {
                    type="button"
                    onClick={() => { setSelectedCourse(null); clearFile(); }}
                    disabled={loading}
-                   className="flex-1 py-3 font-bold text-gray-500 hover:bg-gray-100 rounded-xl transition-colors text-sm"
+                   className="flex-1 py-3 font-bold text-ink-2 hover:bg-surface-2 rounded-md text-sm"
                  >
                    Cancel
                  </button>
                  <button 
                    type="submit"
                    disabled={loading || !file}
-                   className="flex-1 py-3 bg-black text-white font-bold rounded-xl hover:bg-gray-800 flex items-center justify-center gap-2 transition-colors shadow-lg shadow-gray-200 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                   className="flex-1 py-3 bg-brand text-brand-ink font-bold rounded-md hover:bg-brand-strong flex items-center justify-center gap-2 shadow-lg  disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                  >
                    {loading ? (
                      <>
-                       <Loader2 className="w-4 h-4 animate-spin"/> Processing...
+                        Processing...
                      </>
                    ) : (
                      <>
-                       <Upload className="w-4 h-4" /> Upload Data
+                        Upload Data
                      </>
                    )}
                  </button>

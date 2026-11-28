@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Trash2, Loader2 } from 'lucide-react'
 import { deleteMockTestsAction } from '@/app/dashboard/admin/mocktest/actions' // Ensure this path is correct
 import { toast } from 'sonner'
 
@@ -35,15 +34,10 @@ export default function DeleteCategoryButton({ mockIds, categoryName }: DeleteCa
     <button
       onClick={handleDelete}
       disabled={isPending || mockIds.length === 0}
-      className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-danger bg-danger-soft hover:bg-danger-soft rounded-lg disabled:opacity-50 disabled:cursor-not-allowed"
       title="Delete All Tests in this Category"
     >
-      {isPending ? (
-        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-      ) : (
-        <Trash2 className="w-3.5 h-3.5" />
-      )}
-      <span className="hidden sm:inline">{isPending ? 'Deleting...' : 'Delete All'}</span>
+      <span>{isPending ? 'Deleting...' : 'Delete All'}</span>
     </button>
   )
 }

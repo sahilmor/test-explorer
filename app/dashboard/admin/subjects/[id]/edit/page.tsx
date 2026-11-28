@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
 import CsvUploadModal from '@/components/admin/csv-upload-modal' // <--- Import New Component
 
 export default async function SubjectManagerPage({ params }: { params: Promise<{ id: string }> }) {
@@ -42,11 +41,11 @@ export default async function SubjectManagerPage({ params }: { params: Promise<{
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-10">
         <div>
-          <Link href="/dashboard/admin/manage-content" className="flex items-center gap-2 text-gray-400 font-bold mb-2 hover:text-black text-xs uppercase tracking-wider">
-            <ArrowLeft className="w-3 h-3" /> Back to Content Manager
+          <Link href="/dashboard/admin/manage-content" className="flex items-center gap-2 text-ink-3 font-bold mb-2 hover:text-ink text-xs uppercase tracking-wider">
+             Back to Content Manager
           </Link>
-          <h1 className="text-3xl font-black text-gray-900">{subject.title}</h1>
-          <p className="text-gray-500 font-medium">Question Pool</p>
+          <h1 className="text-3xl font-bold text-ink">{subject.title}</h1>
+          <p className="text-ink-2 font-medium">Question Pool</p>
         </div>
         
         {/* --- REPLACED LINK WITH MODAL --- */}
@@ -54,8 +53,8 @@ export default async function SubjectManagerPage({ params }: { params: Promise<{
 
       </div>
 
-      <p className="text-gray-700 font-medium">{questionCount} questions in this subject.</p>
-      <p className="mt-2 text-sm text-gray-500">Upload a CSV to add questions, then build full mock tests from Mock Blueprints.</p>
+      <p className="text-ink-2 font-medium">{questionCount} questions in this subject.</p>
+      <p className="mt-2 text-sm text-ink-2">Upload a CSV to add questions, then build full mock tests from Mock Blueprints.</p>
     </div>
   )
 }
