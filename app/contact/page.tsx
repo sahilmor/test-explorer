@@ -22,7 +22,7 @@ export default async function ContactPage({
     }]);
 
     if (error) throw error;
-    redirect("/contact?success=true");
+    redirect("/contact?success=true&notice=message-sent");
   }
 
   const contactInfo = {

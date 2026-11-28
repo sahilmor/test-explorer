@@ -3,7 +3,9 @@ import { Fraunces, IBM_Plex_Sans } from "next/font/google";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/layout/site-header";
 import SiteFooter from "@/components/layout/site-footer";
+import { Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { NoticeToast } from "@/components/layout/notice-toast";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import "./globals.css";
 
@@ -32,6 +34,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main id="main" className="flex-1">{children}</main>
           <SiteFooter />
           <Toaster />
+          <Suspense>
+            <NoticeToast />
+          </Suspense>
         </ThemeProvider>
       </body>
     </html>

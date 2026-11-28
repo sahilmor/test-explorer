@@ -19,6 +19,7 @@ export default function CompleteProfileForm({ profile }: { profile: Profile }) {
       toast.error(result.error)
       setLoading(false)
     } else {
+      toast.success('Profile saved. Pick an exam to start.')
       router.push('/categories')
       router.refresh()
     }

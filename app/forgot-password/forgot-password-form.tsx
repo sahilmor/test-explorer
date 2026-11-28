@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { toast } from 'sonner'
 import { forgotPassword } from '@/app/auth/actions'
 import AuthShell from '@/components/auth/AuthShell'
 
@@ -15,7 +16,10 @@ export default function ForgotPasswordForm({ expired }: { expired: boolean }) {
     setError(null)
     const result = await forgotPassword(formData)
     if (result?.error) setError(result.error)
-    else setSent(true)
+    else {
+      setSent(true)
+      toast.success('Reset link sent. Check your email.')
+    }
     setLoading(false)
   }
 

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Confirm your new email for Test Explorer</title>
+</head>
+<body style="margin:0; padding:0; background:#f6f4ef;">
+<!-- Test Explorer email. Shared layout: keep all six templates in step. -->
+<div style="display:none; max-height:0; overflow:hidden; opacity:0;">Confirm the new email address on your Test Explorer account.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f4ef;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+        <tr>
+          <td style="background:#0b3b34; border-radius:12px 12px 0 0; padding:22px 32px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td style="font-family:Georgia, 'Times New Roman', serif; font-size:22px; font-weight:bold; color:#f3efe6;">
+                  <span style="display:inline-block; width:30px; height:30px; line-height:30px; border-radius:15px; background:#e9a93a; color:#0b3b34; text-align:center; font-size:16px; vertical-align:middle; margin-right:10px;">T</span><span style="vertical-align:middle;">Test <i style="color:#e9a93a; font-weight:normal;">Explorer</i></span>
+                </td>
+                <td align="right" style="font-family:Arial, Helvetica, sans-serif; font-size:11px; color:#f3efe6;">
+                  <span style="display:inline-block; width:16px; height:16px; line-height:16px; border:1px solid #f3efe6; border-radius:8px; text-align:center; margin-left:4px;">A</span><span style="display:inline-block; width:18px; height:18px; line-height:18px; background:#e9a93a; color:#0b3b34; border-radius:9px; text-align:center; margin-left:4px; font-weight:bold;">B</span><span style="display:inline-block; width:16px; height:16px; line-height:16px; border:1px solid #f3efe6; border-radius:8px; text-align:center; margin-left:4px;">C</span><span style="display:inline-block; width:16px; height:16px; line-height:16px; border:1px solid #f3efe6; border-radius:8px; text-align:center; margin-left:4px;">D</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#ffffff; border-left:1px solid #e1dbd0; border-right:1px solid #e1dbd0; padding:36px 32px 28px; font-family:-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#1b2530;">
+            <p style="margin:0 0 10px; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#0d6b5b; font-weight:bold;">Email change</p>
+            <h1 style="margin:0 0 18px; font-family:Georgia, 'Times New Roman', serif; font-size:28px; line-height:1.25; font-weight:bold; color:#1b2530;">Confirm your new email</h1>
+            <p style="margin:0 0 16px; font-size:16px; line-height:1.65; color:#4a5562;">{{ if .Data.full_name }}Hi {{ .Data.full_name }},{{ else }}Hi,{{ end }}</p>
+            <p style="margin:0 0 16px; font-size:16px; line-height:1.65; color:#4a5562;">You asked to change the email on your Test Explorer account from <strong style="color:#1b2530;">{{ .Email }}</strong> to <strong style="color:#1b2530;">{{ .NewEmail }}</strong>.</p>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 22px;">
+              <tr>
+                <td style="background:#0d6b5b; border-radius:8px;">
+                  <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email_change" style="display:inline-block; padding:14px 28px; font-family:-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:16px; font-weight:bold; color:#ffffff; text-decoration:none;">Confirm new email</a>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:0; font-size:13px; line-height:1.6; color:#737d88;">Button not working? Copy this link into your browser:<br><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email_change" style="color:#0d6b5b; word-break:break-all;">{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email_change</a></p>
+
+            <p style="margin:24px 0 0; font-size:14px; line-height:1.6; color:#737d88;">If you did not ask for this change, ignore this email and contact us. Your email stays the same.</p>
+          </td>
+        </tr>
+        <tr>
+          <td style="background:#ffffff; border:1px solid #e1dbd0; border-top:1px dashed #e1dbd0; border-radius:0 0 12px 12px; padding:18px 32px; font-family:-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:13px; line-height:1.6; color:#737d88;">
+            Test Explorer: full-length NEET mock tests with exam-day timing and a clear breakdown of every answer.<br>
+            This email was sent to {{ .Email }} because of an action on your account.
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:18px 16px 0; font-family:Arial, Helvetica, sans-serif; font-size:12px; color:#737d88;">
+            <a href="{{ .SiteURL }}" style="color:#0d6b5b; text-decoration:underline;">testexplorer.space</a>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

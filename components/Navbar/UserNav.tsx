@@ -28,6 +28,7 @@ export default function UserNav({ profile, email }: UserNavProps) {
   const handleSignOut = async () => {
     const result = await signout()
     if (result?.success) {
+      toast.success('Logged out.')
       router.push('/')
       router.refresh()
     } else {

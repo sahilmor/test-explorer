@@ -8,6 +8,8 @@ import { signup } from '@/app/auth/actions'
 import AuthShell from '@/components/auth/AuthShell'
 import ProfileFields from '@/components/forms/profile-fields'
 import PasswordField from '@/components/forms/password-field'
+import GoogleSignIn from '@/components/auth/GoogleSignIn'
+import ResendConfirmation from '@/components/auth/ResendConfirmation'
 
 interface SignupFormProps {
   redirectTo?: string
@@ -18,6 +20,7 @@ export default function SignupForm({ redirectTo, prefilledEmail }: SignupFormPro
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(null)
 
   async function handleSubmit(formData: FormData) {
     setLoading(true)
@@ -27,6 +30,9 @@ export default function SignupForm({ redirectTo, prefilledEmail }: SignupFormPro
       if (result?.error) {
         setError(result.error)
         setLoading(false)
+      } else if (result?.confirmEmail) {
+        toast.success('Account created. Confirm your email to log in.')
+        setConfirmEmail(result.email)
       } else if (result?.redirectUrl) {
         toast.success('Account created. Welcome to Test Explorer.')
         router.push(result.redirectUrl)
@@ -38,12 +44,35 @@ export default function SignupForm({ redirectTo, prefilledEmail }: SignupFormPro
     }
   }
 
+  if (confirmEmail) {
+    return (
+      <AuthShell
+        title="Confirm your email"
+        subtitle="One step left before your first mock."
+        footer={<>Confirmed it already? <Link href="/login" className="link">Log in</Link></>}
+      >
+        <div className="space-y-5">
+          <div role="status" className="rounded-md border border-brand/40 bg-brand-soft px-4 py-3 text-[15px] leading-7 text-ink">
+            We sent a confirmation link to <strong className="break-all">{confirmEmail}</strong>. Open it to activate your account, then log in.
+          </div>
+          <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-6 text-ink-2">
+            <li>Open the email from Test Explorer. Check spam or promotions if it is not in your inbox.</li>
+            <li>Press <strong>Confirm my email</strong>. You are logged in straight away.</li>
+          </ol>
+          <ResendConfirmation email={confirmEmail} />
+        </div>
+      </AuthShell>
+    )
+  }
+
   return (
     <AuthShell
       title="Create your account"
       subtitle="Free to join. Your first mock is a few minutes away."
       footer={<>Already have an account? <Link href="/login" className="link">Log in</Link></>}
     >
+      <div className="space-y-5">
+      <GoogleSignIn next={redirectTo} />
       <form action={handleSubmit} className="space-y-5">
         {redirectTo && <input type="hidden" name="redirectTo" value={redirectTo} />}
         <div>
@@ -62,6 +91,7 @@ export default function SignupForm({ redirectTo, prefilledEmail }: SignupFormPro
           By creating an account you agree to our <Link href="/terms" className="underline">terms</Link> and <Link href="/privacy" className="underline">privacy policy</Link>.
         </p>
       </form>
+      </div>
     </AuthShell>
   )
 }

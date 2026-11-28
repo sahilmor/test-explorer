@@ -4,6 +4,34 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-28: Toasts, branded email, email confirmation, Google sign-in, loading screens
+
+### Added
+| File | Purpose |
+|---|---|
+| `components/layout/notice-toast.tsx` | Shows a toast for `?notice=` after server redirects (email confirmed, Google sign-in, message sent, expired link), then removes the parameter |
+| `components/auth/GoogleSignIn.tsx` | "Continue with Google" on login and signup. Checks Supabase's public settings first, so a disabled provider shows a toast instead of a raw 400 page |
+| `components/auth/ResendConfirmation.tsx` | Resend button on the confirm-email screen and on login for unconfirmed accounts |
+| `components/layout/page-loading.tsx`, `app/loading.tsx`, `app/dashboard/loading.tsx` | Loading screen while a page fetches data: answer-sheet bubbles fill in turn (still for reduced motion). The dashboard one keeps the admin sidebar |
+| `supabase/templates/{confirmation,recovery,magic_link,email_change,invite,reauthentication}.html` | Branded Test Explorer emails, one shared layout. Buttons open `/auth/callback` with the matching type |
+| `supabase/migrations/20261128000400_google_profiles.sql` | `handle_new_user` also reads Google's `name` and `picture`. Applied locally and online |
+| `docs/EMAIL_AND_GOOGLE_SETUP.md` | Resend SMTP, templates, confirm email, URLs and Google OAuth steps for the dashboards |
+
+### Changed
+| File | Change |
+|---|---|
+| `components/ui/sonner.tsx` | Toasts were the header colour and easy to miss: now deep-teal cards with a coloured edge (solid red for errors), placed under the header, 5 seconds |
+| `app/auth/callback/route.ts` | Handles Google (`code`, `error`) and every email link type; new users without a stream go to `/complete-profile`; adds a notice for the toast |
+| `app/auth/actions.ts` | Signup without a session returns `confirmEmail`; login explains unconfirmed email; `resendConfirmation` |
+| `components/auth/SignupForm.tsx`, `app/login/page.tsx` | Google button; "Confirm your email" screen after signup; resend on unconfirmed login |
+| Logout, complete profile, forgot password, contact | Success toasts |
+| `supabase/config.toml` | All six templates; email confirmation on locally (like online); redirect URLs; Google section (off until credentials are set) |
+| `scripts/check-design.mjs` rule | The loading keyframes line is marked `check-design: allow`; every other animation is still flagged |
+
+Checked locally: Google button toast with the provider off; signup shows "Confirm your email" and a toast; login before confirming explains and offers resend; branded confirmation and reset emails arrive in Mailpit; the confirmation link logs in and shows "Email confirmed"; logout and contact toasts; the loading screen rendered on the way to My attempts. Build passes.
+
+Note: a template containing an empty `{{ }}` fails to parse and Supabase silently sends its default email.
+
 ## 2026-11-28: Fixes from the live demo run
 
 ### Added

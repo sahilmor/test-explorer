@@ -1,15 +1,46 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import type { EmailOtpType } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { getSafeInternalPath } from '@/lib/security/internal-redirect'
 
-// Opened from the password reset email. Signs the user in with the one-time token.
+type Supabase = Awaited<ReturnType<typeof createClient>>
+
+// Where a freshly signed-in user lands. Google sign-ups have no stream yet, so they finish their profile first.
+async function landing(supabase: Supabase, userId: string, next: string | null, notice: string) {
+  const { data: profile } = await supabase.from('profiles').select('role, stream').eq('id', userId).single()
+  const path = !profile?.stream
+    ? '/complete-profile'
+    : next ?? (profile.role === 'super_admin' ? '/dashboard/admin' : '/categories')
+  return `${path}${path.includes('?') ? '&' : '?'}notice=${notice}`
+}
+
+// Opened from Google sign-in and from every auth email (see supabase/templates).
 export async function GET(request: NextRequest) {
-  const tokenHash = request.nextUrl.searchParams.get('token_hash')
+  const params = request.nextUrl.searchParams
+  const go = (path: string) => NextResponse.redirect(new URL(path, request.url))
+  const next = getSafeInternalPath(params.get('next'))
+  const supabase = await createClient()
 
-  if (tokenHash) {
-    const supabase = await createClient()
-    const { error } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash })
-    if (!error) return NextResponse.redirect(new URL('/update-password', request.url))
+  // Google returns ?code= on success and ?error= when the user cancels
+  if (params.get('error')) return go('/login?notice=google-failed')
+  const code = params.get('code')
+  if (code) {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+    if (error) return go('/login?notice=google-failed')
+    return go(await landing(supabase, data.user.id, next, 'google-signed-in'))
   }
 
-  return NextResponse.redirect(new URL('/forgot-password?error=expired', request.url))
+  // Email links. Reset emails sent before this change had no type.
+  const tokenHash = params.get('token_hash')
+  const type = (params.get('type') ?? 'recovery') as EmailOtpType
+  if (tokenHash) {
+    const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
+    if (!error && data.user) {
+      if (type === 'recovery' || type === 'invite') return go('/update-password')
+      if (type === 'email_change') return go('/profile?notice=email-changed')
+      return go(await landing(supabase, data.user.id, next, 'email-confirmed'))
+    }
+  }
+
+  return go(type === 'recovery' ? '/forgot-password?error=expired' : '/login?notice=link-expired')
 }

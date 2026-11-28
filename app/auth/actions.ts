@@ -31,11 +31,14 @@ export async function login(formData: FormData) {
   })
 
   if (error) {
+    if (error.code === 'email_not_confirmed') {
+      return { error: 'Confirm your email first. Open the link we sent you, then log in.', unconfirmed: true }
+    }
     return { error: error.message }
   }
 
   revalidatePath('/', 'layout')
-  
+
   // 1. Check for custom redirect (Ad Funnel)
   if (customRedirect) {
     return { success: true, redirectUrl: customRedirect }
@@ -83,6 +86,8 @@ export async function signup(formData: FormData) {
       return { error: error.message }
     }
 
+    // Email confirmation is on: no session until the link in the email is opened
+    if (data.user && !data.session) return { confirmEmail: true, email }
     if (data.user) userId = data.user.id
   } catch (err) {
     console.error("UNEXPECTED ERROR in signup action:", err)
@@ -110,6 +115,12 @@ export async function signout() {
   await supabase.auth.signOut()
   revalidatePath('/', 'layout')
   return { success: true }
+}
+
+export async function resendConfirmation(email: string) {
+  const supabase = await createClient()
+  const { error } = await supabase.auth.resend({ type: 'signup', email })
+  return error ? { error: error.message } : { success: true }
 }
 
 export async function forgotPassword(formData: FormData) {
