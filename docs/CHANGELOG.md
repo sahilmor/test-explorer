@@ -4,6 +4,18 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-28: Live site on the new database
+
+| Item | Change |
+|---|---|
+| GitHub | Local history replayed on top of `sahilmor/test-explorer` "starting version 2" (same files), pushed as a fast-forward; Vercel deploys from it |
+| `scripts/seed-local.mjs` | `--content-only` loads the NEET sample content without test accounts; used once on the online project |
+| Vercel | Environment variables switched by the user from the old project `ykbehghnwjciwwlxipcw` (JEE and CUET content) to `rmzvtpiqxejtpcvxucyj` |
+
+Checked on https://www.testexplorer.space with a demo student the user signed up: exam list, start page, answering, reload resume (5 answers kept, timer continued), submit, result 15 / 80 (+16, -1, 15 skipped), review, My attempts. The attempt is in Supabase and was kept.
+
+Found: dates on the result page show UTC (8:39 am instead of 2:09 pm IST) because Vercel renders on a UTC server.
+
 ## 2026-11-28: Online Supabase project
 
 Project `rmzvtpiqxejtpcvxucyj` (name test-explorer, region ap-northeast-2 Seoul). It was empty; applied all four migrations through the Supabase connection. 15 tables, all with RLS, 29 policies, both triggers.
