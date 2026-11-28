@@ -64,7 +64,7 @@ Do not move or delete any database tables for the MVP.
 ### Should fix before the pilot
 - Login appears to ignore `?next=`, so users lose their destination (`app/login/page.tsx`).
 - `assessments`/`faqs` routing bug (deferred): goes away when slug routing is removed and those pages are hidden.
-- Check every kept admin page and action requires `super_admin`. The kept action files appear to call a role check; the allowed roles were not reviewed.
+- Done (Phase 5): every kept admin page and action requires `super_admin`.
 
 ## 5. Phases
 
@@ -112,6 +112,10 @@ The user chose to keep the "Topper (Avg)" table and PASS/FAIL line for competiti
 ### Phase 4 status (2026-11-28): design and sample content done
 
 Launch exam: NEET UG (single-answer MCQ, +4 / -1 fits the engine; JEE Main needs numerical answers, CUET needs subject choice). New design applied to every reachable page; `scripts/check-design.mjs` reports 0 problems. Still needed before the pilot: real questions for at least 3 full NEET mocks (540 questions), real marks-versus-rank data, and a sharper home page image.
+
+### Phase 5 status (2026-11-28): code ready, pilot not started
+
+Admin overview shows the pilot funnel (started, finished, came back another day). Admin access reviewed. Still needed to run the pilot: an online Supabase project and app hosting, email delivery for password reset, real NEET questions, and 10 to 20 students.
 
 ## 6. Design and copy rules (apply to all work)
 

@@ -4,7 +4,23 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
-## 2026-11-28: Phase 4b, richer design (not committed)
+## 2026-11-28: Phase 5, pilot readiness
+
+### Added
+| File | Purpose |
+|---|---|
+| `lib/pilot.ts` | Counts students who started a mock, finished one, and came back on a later day (India time) |
+| `lib/pilot.test.ts` | Test for those counts, including the India day boundary |
+
+### Changed
+| File | Change |
+|---|---|
+| `app/dashboard/admin/page.tsx` | Overview shows the pilot funnel: Started a mock, Finished a mock, Came back another day. Reads up to 1000 attempts, enough for the pilot |
+
+### Reviewed, no change needed
+Every kept admin server action calls `requireSuperAdmin` or `requireRole`, and the database allows content writes only for admins. Hidden testimonial and announcement actions write to tables that no longer exist. The messages page's inline action is limited by the `admin_update` policy.
+
+## 2026-11-28: Phase 4b, richer design (commit `044cb16`)
 
 Direction: an exam-hall look built on the answer sheet. Deep teal blocks with marigold accents, Fraunces display type with italic emphasis, raised cards, and the OMR bubble as the signature shape.
 
@@ -33,7 +49,7 @@ Direction: an exam-hall look built on the answer sheet. Deep teal blocks with ma
 
 Admin pages pick up the new colors and fonts but were not otherwise redesigned.
 
-## 2026-11-28: Phase 4, redesign and NEET UG (not committed)
+## 2026-11-28: Phase 4, redesign and NEET UG (commit `044cb16`)
 
 ### Design system
 | File | Purpose |
