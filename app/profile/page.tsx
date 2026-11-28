@@ -11,7 +11,7 @@ export default async function ProfilePage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return redirect('/login?next=/profile')
 
-  const { data: profile } = await supabase.from('profiles').select('full_name, phone, stream, state, city').eq('id', user.id).single()
+  const { data: profile } = await supabase.from('profiles').select('full_name, phone, stream, state, city, whatsapp_opt_in, parent_phone, parent_whatsapp_opt_in').eq('id', user.id).single()
 
   return (
     <div className="page max-w-3xl py-10 sm:py-14">

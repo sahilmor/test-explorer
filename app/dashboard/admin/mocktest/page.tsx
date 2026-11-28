@@ -25,6 +25,7 @@ export default async function AdminMockTestsPage() {
       )
     `)
     .is('subject_id', null)
+    .is('owner_id', null) // students' mistakes mocks are not admin content
     .order('created_at', { ascending: false })
 
   if (mockError) return <div className="p-8 text-danger">Error loading mocks: {mockError.message}</div>

@@ -9,7 +9,7 @@ import { ExamDialog } from '../ExamDialog'
 import { InstructionsList, StatusLegend } from '../Instructions'
 import { StatusChip } from '../StatusChip'
 import { countStatuses, formatClock, signed } from '../format'
-import type { ExamData, Question, QuestionStatus, SaveState, Section } from '../types'
+import type { Confidence, ExamData, Question, QuestionStatus, SaveState, Section } from '../types'
 
 interface Props {
   exam: ExamData
@@ -18,11 +18,13 @@ interface Props {
   candidate: string
   index: number
   answers: Record<string, string>
+  confidence: Record<string, Confidence>
   statusOf: (i: number) => QuestionStatus
   timeLeft: number
   saveState: SaveState
   onNavigate: (index: number) => void
   onAnswer: (questionId: string, optionId: string) => void
+  onConfidence: (questionId: string, level: Confidence) => void
   onSaveNext: () => void
   onReviewNext: () => void
   onClear: () => void
@@ -36,9 +38,14 @@ const SAVE: Record<SaveState, { label: string; tone: string }> = {
   retrying: { label: 'Not saved, retrying', tone: 'bg-danger' },
 }
 const isAnswered = (s: QuestionStatus) => s === 'answered' || s === 'ans_and_review'
+const CONFIDENCE: { level: Confidence; label: string }[] = [
+  { level: 'sure', label: 'Sure' },
+  { level: 'half', label: '50-50' },
+  { level: 'guess', label: 'Guess' },
+]
 
 export function TestStage(props: Props) {
-  const { exam, questions, sections, candidate, index, answers, statusOf, timeLeft, saveState, onNavigate, onAnswer, onSaveNext, onReviewNext, onClear, onSubmit } = props
+  const { exam, questions, sections, candidate, index, answers, confidence, statusOf, timeLeft, saveState, onNavigate, onAnswer, onConfidence, onSaveNext, onReviewNext, onClear, onSubmit } = props
   const [panel, setPanel] = useState<null | 'paper' | 'instructions' | 'submit'>(null)
   const [calculator, setCalculator] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -206,7 +213,28 @@ export function TestStage(props: Props) {
                     })}
                   </div>
                 </fieldset>
-                <p className="mt-5 text-xs text-ink-3">Select an option. It is saved straight away.</p>
+                {answers[q.id] ? (
+                  <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="How sure are you of this answer?">
+                    <span className="mr-1 text-sm font-medium text-ink-2">How sure are you?</span>
+                    {CONFIDENCE.map(({ level, label }) => {
+                      const on = confidence[q.id] === level
+                      return (
+                        <button
+                          key={level}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => onConfidence(q.id, level)}
+                          className={`rounded-full border px-3.5 py-1 text-sm font-medium ${on ? 'border-brand bg-brand text-brand-ink' : 'border-line-strong bg-surface text-ink-2 hover:border-brand hover:text-ink'}`}
+                        >
+                          {label}
+                        </button>
+                      )
+                    })}
+                    <span className="text-xs text-ink-3">Your result shows which ones paid off.</span>
+                  </div>
+                ) : (
+                  <p className="mt-5 text-xs text-ink-3">Select an option. It is saved straight away.</p>
+                )}
               </div>
             </article>
           </div>

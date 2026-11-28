@@ -9,7 +9,7 @@ export default async function AdminOverviewPage() {
   const [students, categories, mocks, attempts, unread, attemptRows] = await Promise.all([
     supabase.from('profiles').select('id', count).eq('role', 'student'),
     supabase.from('categories').select('id', count),
-    supabase.from('mock_tests').select('id', count).is('subject_id', null),
+    supabase.from('mock_tests').select('id', count).is('subject_id', null).is('owner_id', null),
     supabase.from('exam_attempts').select('id', count).eq('status', 'completed'),
     supabase.from('contact_messages').select('id', count).eq('status', 'unread'),
     // ponytail: reads every attempt (Supabase caps at 1000 rows); move to a SQL view after the pilot

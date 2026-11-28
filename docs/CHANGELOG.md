@@ -4,6 +4,36 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-28: Exam strategy, mistakes deck and WhatsApp reports
+
+The differentiator: help students turn what they know into marks. Chosen from six ideas: 1 (confidence tagging), 2 (time analysis), 3 (mistakes mock), 6 (WhatsApp).
+
+### Added
+| File | Purpose |
+|---|---|
+| `supabase/migrations/20261128000500_strategy_mistakes_whatsapp.sql` | `mock_tests.owner_id` (personal mocks, hidden from lists; RLS lets only the owner see one), `mistake_cards`, WhatsApp opt-in columns on `profiles`, `whatsapp_messages` log (unique per kind and ref). Applied locally and online |
+| `lib/strategy.ts` + test | Confidence report (per level answered, accuracy, marks; guess break-even 20% for +4 / -1; sure-but-wrong) and time report (per subject time and marks, order reached, never opened, time sinks, suggested order by marks per minute); `topTip` one-liner |
+| `lib/mistakes.ts` + test | Deck rules: a mock adds wrong answers and lucky guesses; a mistakes mock masters a card after two right answers in a row, a wrong one resets it, a guessed right answer does not count |
+| `lib/whatsapp.ts` + test | Indian number normalisation, Cloud API template send, `sendOnce` (log first, never twice). Logs `skipped` while unconfigured |
+| `lib/db/after-submit.ts` | Deck update and result WhatsApp after a submit |
+| `components/results/strategy-report.tsx` | "How sure you were" and "How you spent your minutes" panels |
+| `components/results/start-mistakes-mock.tsx` | Button that builds or resumes a mistakes mock |
+| `app/api/cron/weekly-report/route.ts`, `vercel.json` | Sunday 18:00 IST parent report; requires `CRON_SECRET` |
+| `docs/WHATSAPP_SETUP.md` | Meta account, the two templates, Vercel variables |
+
+### Changed
+| File | Change |
+|---|---|
+| Test screen | Sure / 50-50 / Guess chips after answering; seconds per question and first-visit time saved in `progress` with every save and sent with submit |
+| `app/mocktest/actions.ts` | Submit stores progress, updates the deck, queues WhatsApp with `after()`; `startMistakesMockAction` builds up to 20 open cards from one exam, grouped by subject, a minute a question; replaces never-started ones |
+| Result page | Exam strategy panels and a mistakes deck strip; mistakes mocks hide rank, PASS/FAIL, topper and retake |
+| My attempts | Mistakes deck card (to fix, fixed, start); summary and trend use full mocks only; mistakes mocks tagged in the list |
+| Course page, exam list counts, admin overview and mock list | Exclude personal mocks |
+| Profile | WhatsApp section (results; parent number and weekly report with parent agreement), validated; form keeps its fields when a save fails (was cleared by the form action) |
+| `lib/routes.ts` | `/api/cron/weekly-report` allowed (the route checks the secret) |
+
+Checked locally: a mock with tags and timing gave 9/80 with Sure 2 (50%, +3), 50-50 1 (+4), Guess 3 (33%, +2, "keep guessing"), one sure-but-wrong; 5 cards added. Mistakes mock 1 (5 questions, grouped Physics then Chemistry): 15/20, streaks moved as designed, no rank or topper shown. Mistakes mock 2: 20/20, 3 cards fixed. Weekly route: 401 without the secret, one report per week; result and weekly rows logged as skipped (WhatsApp not configured). The Cloud API request shape is covered by a test. Not tested: a real WhatsApp delivery (needs the Meta setup).
+
 ## 2026-11-28: Removed everything outside the MVP
 
 The pages hidden in Phase 1 (404 since then) and all code only they used are deleted. Found by walking imports from every page `lib/routes.ts` allows, plus layouts, loading and error files, middleware, scripts and tests.

@@ -8,7 +8,7 @@ import { saveAnswersAction, startMockAction, submitMockTestAction } from './acti
 import { StartStage } from '@/components/exam/stages/StartStage'
 import { TestStage } from '@/components/exam/stages/TestStage'
 import { sectionsOf } from '@/components/exam/format'
-import type { ExamData, Mark, Progress, Question, QuestionStatus, SaveState } from '@/components/exam/types'
+import type { Confidence, ExamData, Mark, Progress, Question, QuestionStatus, SaveState } from '@/components/exam/types'
 
 interface MockInterfaceProps {
   exam: ExamData
@@ -26,18 +26,28 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
   const [stage, setStage] = useState<'start' | 'test'>(resume ? 'test' : 'start')
   const [starting, setStarting] = useState(false)
   const [timeLeft, setTimeLeft] = useState(resume?.secondsLeft ?? exam.duration_minutes * 60)
-  const [index, setIndex] = useState(() => Math.max(0, Math.min(resume?.progress?.index ?? 0, questions.length - 1)))
+  const initialIndex = Math.max(0, Math.min(resume?.progress?.index ?? 0, questions.length - 1))
+  const [index, setIndex] = useState(initialIndex)
   const [answers, setAnswers] = useState<Record<string, string>>(resume?.answers ?? {})
   // Only what answers cannot tell us: visited and marked for review
   const [marks, setMarks] = useState<Record<string, Mark>>(
     () => resume?.progress?.marks ?? (questions[0] ? { [questions[0].id]: 'not_answered' } : {}),
   )
+  // Exam strategy data: how sure the student was, seconds on each question, seconds into the test at first visit
+  const [confidence, setConfidence] = useState<Record<string, Confidence>>(resume?.progress?.confidence ?? {})
+  const [time, setTime] = useState<Record<string, number>>(resume?.progress?.time ?? {})
+  const [first, setFirst] = useState<Record<string, number>>(() => {
+    const saved = resume?.progress?.first ?? {}
+    const id = questions[initialIndex]?.id
+    return !resume || !id || saved[id] !== undefined ? saved : { ...saved, [id]: exam.duration_minutes * 60 - resume.secondsLeft }
+  })
+  const viewStart = useRef(0)
   const [saveState, setSaveState] = useState<SaveState>('saved')
   const [saveRetry, setSaveRetry] = useState(0)
   const [submitRetry, setSubmitRetry] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
   // What the server already has; skips saving when nothing changed
-  const lastSent = useRef(JSON.stringify([resume?.answers ?? {}, marks, index]))
+  const lastSent = useRef(JSON.stringify([resume?.answers ?? {}, marks, index, confidence, time, first]))
   const warned = useRef(false)
   const hadSaveFailure = useRef(false)
 
@@ -60,6 +70,7 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
   // Timer: counts down to a fixed deadline, so background tabs do not drift
   useEffect(() => {
     if (stage !== 'test') return
+    viewStart.current = Date.now()
     const deadline = Date.now() + timeLeft * 1000
     const timer = setInterval(() => setTimeLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 500)
     return () => clearInterval(timer)
@@ -78,10 +89,10 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, timeLeft, submitRetry])
 
-  // Save every change (answers, marks, current question), and retry while saving fails
+  // Save every change (answers, marks, current question, strategy data), and retry while saving fails
   useEffect(() => {
     if (stage !== 'test') return
-    const snapshot = JSON.stringify([answers, marks, index])
+    const snapshot = JSON.stringify([answers, marks, index, confidence, time, first])
     if (snapshot === lastSent.current) return
     lastSent.current = snapshot
     setSaveState((s) => (s === 'retrying' ? s : 'saving'))
@@ -97,10 +108,10 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
       hadSaveFailure.current = false
       setSaveState('saved')
     }
-    saveAnswersAction(mockId, answers, { marks, index })
+    saveAnswersAction(mockId, answers, { marks, index, confidence, time, first })
       .then((res) => (res.saved ? saved() : failed()))
       .catch(failed)
-  }, [stage, answers, marks, index, saveRetry, mockId])
+  }, [stage, answers, marks, index, confidence, time, first, saveRetry, mockId])
 
   // Warn before leaving only when something is not saved
   useEffect(() => {
@@ -121,10 +132,16 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
       // A second tab may have started this attempt already, so take over its progress too
       const startMarks = started.progress?.marks ?? marks
       const startIndex = Math.max(0, Math.min(started.progress?.index ?? 0, questions.length - 1))
-      lastSent.current = JSON.stringify([started.answers, startMarks, startIndex])
+      const startConfidence = started.progress?.confidence ?? {}
+      const startTime = started.progress?.time ?? {}
+      const startFirst = { [questions[startIndex].id]: exam.duration_minutes * 60 - started.secondsLeft, ...started.progress?.first }
+      lastSent.current = JSON.stringify([started.answers, startMarks, startIndex, startConfidence, startTime, startFirst])
       setAnswers(started.answers)
       setMarks(startMarks)
       setIndex(startIndex)
+      setConfidence(startConfidence)
+      setTime(startTime)
+      setFirst(startFirst)
       setTimeLeft(started.secondsLeft)
       setStage('test')
     } catch {
@@ -134,14 +151,26 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
     }
   }
 
+  const current = questions[index]
+  // Seconds on the question on screen since it was opened; the clock restarts on every move
+  const takeSeconds = () => {
+    const s = Math.max(0, Math.round((Date.now() - viewStart.current) / 1000))
+    viewStart.current = Date.now()
+    return s
+  }
+  const withTime = (t: Record<string, number>, s: number) => (s ? { ...t, [current.id]: (t[current.id] ?? 0) + s } : t)
+
   const goTo = (i: number) => {
-    if (i < 0 || i >= questions.length) return
+    if (i < 0 || i >= questions.length || i === index) return
     const id = questions[i].id
+    const s = takeSeconds()
+    setTime((t) => withTime(t, s))
+    const at = exam.duration_minutes * 60 - timeLeft
+    setFirst((f) => (f[id] !== undefined ? f : { ...f, [id]: at }))
     setMarks((m) => (m[id] ? m : { ...m, [id]: 'not_answered' }))
     setIndex(i)
   }
 
-  const current = questions[index]
   const handleAnswer = (questionId: string, optionId: string) => setAnswers((a) => ({ ...a, [questionId]: optionId }))
   const handleSaveNext = () => {
     setMarks((m) => ({ ...m, [current.id]: 'not_answered' }))
@@ -151,7 +180,11 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
     setMarks((m) => ({ ...m, [current.id]: 'review' }))
     goTo(index + 1)
   }
+  // Tapping the chosen level again removes the tag
+  const handleConfidence = (questionId: string, level: Confidence) =>
+    setConfidence((c) => (c[questionId] === level ? Object.fromEntries(Object.entries(c).filter(([id]) => id !== questionId)) : { ...c, [questionId]: level }))
   const handleClear = () => {
+    setConfidence((c) => Object.fromEntries(Object.entries(c).filter(([id]) => id !== current.id)))
     setAnswers((a) => Object.fromEntries(Object.entries(a).filter(([id]) => id !== current.id)))
     setMarks((m) => ({ ...m, [current.id]: 'not_answered' }))
   }
@@ -160,7 +193,10 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
     if (isSubmitting) return
     setIsSubmitting(true)
     try {
-      const result = await submitMockTestAction(mockId, answers)
+      // Count the seconds on the last question too, without waiting for a re-render
+      const finalTime = withTime(time, takeSeconds())
+      setTime(finalTime)
+      const result = await submitMockTestAction(mockId, answers, { marks, index, confidence, time: finalTime, first })
       if ('error' in result) {
         toast.error(result.error)
         if (result.finished) router.replace('/dashboard/exams')
@@ -201,11 +237,13 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
           candidate={candidate}
           index={index}
           answers={answers}
+          confidence={confidence}
           statusOf={statusOf}
           timeLeft={timeLeft}
           saveState={saveState}
           onNavigate={goTo}
           onAnswer={handleAnswer}
+          onConfidence={handleConfidence}
           onSaveNext={handleSaveNext}
           onReviewNext={handleReviewNext}
           onClear={handleClear}

@@ -7,6 +7,10 @@ import { scoreAnswers } from '@/lib/scoring'
 import ScoreRing from '@/components/results/score-ring'
 import { signed } from '@/components/exam/format'
 import { formatDate } from '@/lib/dates'
+import { confidenceReport, timeReport } from '@/lib/strategy'
+import { ConfidencePanel, TimePanel } from '@/components/results/strategy-report'
+import StartMistakesMock from '@/components/results/start-mistakes-mock'
+import type { Progress } from '@/components/exam/types'
 
 export const metadata: Metadata = { title: 'Result' }
 
@@ -21,7 +25,7 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
 
   const { data: attempt } = await supabase
     .from('exam_attempts')
-    .select('*, mock_tests(title, course_id, duration_minutes, marks_correct, marks_incorrect, marks_unattempted)')
+    .select('*, mock_tests(title, course_id, owner_id, duration_minutes, marks_correct, marks_incorrect, marks_unattempted)')
     .eq('id', attemptId)
     .eq('user_id', user.id)
     .eq('status', 'completed')
@@ -29,9 +33,10 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
   if (!attempt) return notFound()
 
   const mock = attempt.mock_tests as unknown as {
-    title: string; course_id: string; duration_minutes: number
+    title: string; course_id: string; owner_id: string | null; duration_minutes: number
     marks_correct: number; marks_incorrect: number; marks_unattempted: number
   }
+  const personal = !!mock.owner_id // a mistakes mock: no rank, pass line or topper
   const marks = { correct: Number(mock.marks_correct), incorrect: Number(mock.marks_incorrect), unattempted: Number(mock.marks_unattempted) }
   const questions = await getKeyedQuestions(attempt.mock_test_id)
   const r = scoreAnswers(questions, attempt.answers || {}, marks)
@@ -53,6 +58,18 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
     .limit(1)
     .maybeSingle()
 
+  // Exam strategy and the mistakes deck
+  const progress = (attempt.progress ?? {}) as Progress
+  const confidence = confidenceReport(questions, attempt.answers || {}, progress.confidence, marks)
+  const timing = timeReport(questions, attempt.answers || {}, progress, marks)
+  const [{ count: openCards }, { count: masteredNow }] = await Promise.all([
+    supabase.from('mistake_cards').select('question_id', { count: 'exact', head: true }).eq('user_id', user.id).is('mastered_at', null),
+    personal
+      ? supabase.from('mistake_cards').select('question_id', { count: 'exact', head: true }).eq('user_id', user.id).in('question_id', questions.map((q) => q.id)).gte('mastered_at', attempt.started_at)
+      : Promise.resolve({ count: 0 }),
+  ])
+  const lucky = confidence.levels.half.correct + confidence.levels.guess.correct
+
   // Kept by product decision (2026-11-27): reference figures, not real student data
   const topperScore = Math.min(maxMarks, Math.ceil(maxMarks * 0.95))
   const topperTime = `${Math.floor((timeTaken * 0.8) / 60)}m`
@@ -71,9 +88,11 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
     ['Accuracy', `${accuracy}%`, 'of attempted questions'],
     ['Attempted', `${attempted} / ${questions.length}`, 'questions'],
     ['Time taken', minutes(timeTaken), `of ${mock.duration_minutes} minutes`],
-    prediction
-      ? ['Estimated rank', String(prediction.approx_rank), `${prediction.approx_percentile} percentile`]
-      : ['Estimated rank', 'Pending', 'needs rank data for this exam'],
+    personal
+      ? ['Still to fix', String(openCards ?? 0), 'questions in your deck']
+      : prediction
+        ? ['Estimated rank', String(prediction.approx_rank), `${prediction.approx_percentile} percentile`]
+        : ['Estimated rank', 'Pending', 'needs rank data for this exam'],
   ]
 
   return (
@@ -88,11 +107,11 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
             <h1 className="display mt-3 text-4xl text-deep-ink sm:text-5xl">{mock.title}</h1>
             <p className="mt-3 text-deep-ink-2">
               Submitted {formatDate(attempt.completed_at, { dateStyle: 'medium', timeStyle: 'short' })}
-              <span className={`ml-3 rounded-full px-2.5 py-0.5 text-xs font-semibold ${passed ? 'bg-deep-ink text-deep' : 'bg-danger text-white'}`}>{passed ? 'PASS' : 'FAIL'}</span>
+              {!personal && <span className={`ml-3 rounded-full px-2.5 py-0.5 text-xs font-semibold ${passed ? 'bg-deep-ink text-deep' : 'bg-danger text-white'}`}>{passed ? 'PASS' : 'FAIL'}</span>}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={`/mocktest/attempt/${attemptId}/review`} className="btn btn-lg btn-on-deep">Review answers</Link>
-              <Link href={`/mocktest/${attempt.mock_test_id}`} className="btn btn-lg border border-deep-ink/30 text-deep-ink hover:bg-deep-2">Retake test</Link>
+              {!personal && <Link href={`/mocktest/${attempt.mock_test_id}`} className="btn btn-lg border border-deep-ink/30 text-deep-ink hover:bg-deep-2">Retake test</Link>}
             </div>
           </div>
           <div className="justify-self-center md:justify-self-end">
@@ -119,6 +138,23 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
           </dl>
         </section>
 
+        <div className="grid gap-8 lg:grid-cols-2">
+          <ConfidencePanel report={confidence} attemptId={attemptId} />
+          <TimePanel report={timing} timeTaken={timeTaken} />
+        </div>
+
+        <section className="card-flat flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-marigold p-5 sm:p-6" aria-labelledby="deck-heading">
+          <div>
+            <h2 id="deck-heading" className="font-serif text-xl font-semibold">Your mistakes deck</h2>
+            <p className="mt-1 text-[15px] leading-7 text-ink-2">
+              {personal
+                ? <>You fixed {masteredNow ?? 0} {masteredNow === 1 ? 'question' : 'questions'} this round (right twice in a row). {openCards ?? 0} still to fix.</>
+                : <>This test added {r.incorrect} wrong {r.incorrect === 1 ? 'answer' : 'answers'}{lucky ? ` and ${lucky} lucky ${lucky === 1 ? 'guess' : 'guesses'}` : ''}. {openCards ?? 0} {openCards === 1 ? 'question is' : 'questions are'} waiting to be fixed.</>}
+            </p>
+          </div>
+          {(openCards ?? 0) > 0 && <StartMistakesMock />}
+        </section>
+
         <dl className="card-flat grid grid-cols-2 divide-line lg:grid-cols-4 lg:divide-x [&>div:nth-child(-n+2)]:max-lg:border-b [&>div:nth-child(odd)]:max-lg:border-r">
           {stats.map(([label, value, note]) => (
             <div key={label} className="border-line p-5 sm:p-6">
@@ -129,7 +165,7 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
           ))}
         </dl>
 
-        <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
+        <div className={`grid gap-8 ${personal ? '' : 'lg:grid-cols-[1.5fr_1fr]'}`}>
           <section className="card p-6 sm:p-8" aria-labelledby="subject-heading">
             <h2 id="subject-heading" className="heading text-2xl">By subject</h2>
             <ul className="mt-6 space-y-6">
@@ -152,7 +188,7 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
             </ul>
           </section>
 
-          <section className="card overflow-hidden" aria-labelledby="topper-heading">
+          {!personal && <section className="card overflow-hidden" aria-labelledby="topper-heading">
             <h2 id="topper-heading" className="heading px-6 pt-6 text-2xl sm:px-8 sm:pt-8">Compared with the topper</h2>
             <table className="mt-5 w-full text-sm">
               <thead className="bg-surface-2 text-left text-ink-2">
@@ -164,7 +200,7 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
                 <tr className="border-t border-line"><td className="px-6 py-3.5 text-ink-2 sm:pl-8">Result</td><td className="px-4 py-3.5 font-semibold">{passed ? 'PASS' : 'FAIL'}</td><td className="px-4 py-3.5 sm:pr-8">PASS</td></tr>
               </tbody>
             </table>
-          </section>
+          </section>}
         </div>
       </div>
     </div>

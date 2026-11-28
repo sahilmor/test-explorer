@@ -20,7 +20,7 @@ export default async function CategoriesPage() {
 
   const [{ data: profile }, { data: categories }] = await Promise.all([
     supabase.from('profiles').select('stream').eq('id', user.id).single(),
-    supabase.from('categories').select('id, title, description, courses (id, title, description, is_published, mock_tests (count))').order('order_index'),
+    supabase.from('categories').select('id, title, description, courses (id, title, description, is_published, mock_tests (count))').is('courses.mock_tests.owner_id', null).order('order_index'),
   ])
 
   // Every category is shown; the one matching the student's stream comes first

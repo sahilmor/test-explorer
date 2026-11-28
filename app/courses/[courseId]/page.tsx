@@ -21,6 +21,7 @@ export default async function CourseMocksPage({ params }: { params: Promise<{ co
       .select('id, title, duration_minutes, marks_correct, marks_incorrect, mock_test_questions(count)')
       .eq('course_id', courseId)
       .is('subject_id', null)
+      .is('owner_id', null) // mistakes mocks belong to one student
       .eq('is_active', true)
       .order('created_at'),
   ])

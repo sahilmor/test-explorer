@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { toWhatsAppNumber } from '@/lib/whatsapp'
 
 export async function updateProfileAction(formData: FormData) {
   const supabase = await createClient()
@@ -16,6 +17,13 @@ export async function updateProfileAction(formData: FormData) {
   const state = formData.get('state') as string
   const city = formData.get('city') as string
   const stream = formData.get('stream') as string
+  const whatsappOptIn = formData.get('whatsappOptIn') === 'on'
+  const parentPhone = String(formData.get('parentPhone') ?? '').trim()
+  const parentOptIn = formData.get('parentOptIn') === 'on'
+
+  if (whatsappOptIn && !toWhatsAppNumber(phone)) return { error: 'Enter a valid 10-digit mobile number to get results on WhatsApp.' }
+  if (parentPhone && !toWhatsAppNumber(parentPhone)) return { error: "Enter a valid 10-digit mobile number for your parent's WhatsApp." }
+  if (parentOptIn && !parentPhone) return { error: "Add your parent's WhatsApp number to send the weekly report." }
   
   // Update Profile
   const { error } = await supabase
@@ -26,6 +34,9 @@ export async function updateProfileAction(formData: FormData) {
       state: state,
       city: city,
       stream: stream,
+      whatsapp_opt_in: whatsappOptIn,
+      parent_phone: parentPhone || null,
+      parent_whatsapp_opt_in: parentOptIn,
       updated_at: new Date().toISOString()
     })
     .eq('id', user.id)

@@ -6,6 +6,8 @@ const PUBLIC = [
   '/login', '/signup', '/forgot-password', '/auth/callback',
   // These pages send logged-out visitors to login themselves
   '/categories', `/categories/${ID}`, '/courses', `/courses/${ID}`, `/mocktest/(?!attempt$)${ID}`,
+  // Vercel Cron; the route itself requires CRON_SECRET
+  '/api/cron/weekly-report',
 ]
 
 const SIGNED_IN = [
