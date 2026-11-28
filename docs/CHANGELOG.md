@@ -4,6 +4,24 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-28: Online Supabase project
+
+Project `rmzvtpiqxejtpcvxucyj` (name test-explorer, region ap-northeast-2 Seoul). It was empty; applied all four migrations through the Supabase connection. 15 tables, all with RLS, 29 policies, both triggers.
+
+### Added
+| File | Purpose |
+|---|---|
+| `supabase/migrations/20261128000200_function_grants.sql` | Trigger functions can no longer be called through the API; `is_admin()` only by signed-in users (security advisor). Applied online and locally |
+| `.env.production.local` (git-ignored) | Online URL and publishable key for `next build` / `next start`. The secret key line is left for the user to fill |
+
+### Changed
+| File | Change |
+|---|---|
+| `.env.local` (git-ignored) | Removed the online lines added by hand, so local dev and the local-only scripts keep using the local database |
+
+### Still to do in the Supabase dashboard
+Secret key into `.env.production.local`; Auth URL configuration (site URL and redirect URL once the app is hosted); the recovery email template from `supabase/templates/recovery.html`; email delivery (custom SMTP). Seed content is not loaded online: the seed script is local-only and creates test accounts.
+
 ## 2026-11-28: Toasts across the product
 
 Sonner was already installed and mounted once in `app/layout.tsx` (themed in `components/ui/sonner.tsx`). Admin pages, profile, complete-profile, logout and test-screen errors already used it. Filled the gaps:
