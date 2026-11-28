@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { getKeyedQuestions } from '@/lib/db/answer-keys'
 import { scoreAnswers } from '@/lib/scoring'
 import { isTooLate, secondsLeft, timeTakenSeconds } from '@/lib/timing'
+import type { Progress } from '@/components/exam/types'
 
 // Starts the clock, or returns the attempt that is already running
 export async function startMockAction(mockId: string) {
@@ -21,7 +22,7 @@ export async function startMockAction(mockId: string) {
 
   const { data: attempt } = await supabase
     .from('exam_attempts')
-    .select('started_at, duration_minutes, answers')
+    .select('started_at, duration_minutes, answers, progress')
     .eq('user_id', user.id)
     .eq('mock_test_id', mockId)
     .eq('status', 'in_progress')
@@ -31,18 +32,19 @@ export async function startMockAction(mockId: string) {
   return {
     secondsLeft: secondsLeft(attempt.started_at, attempt.duration_minutes),
     answers: attempt.answers as Record<string, string>,
+    progress: attempt.progress as Progress,
   }
 }
 
 // The database refuses saves after the deadline, so 0 rows means it was not stored
-export async function saveAnswersAction(mockId: string, answers: Record<string, string>) {
+export async function saveAnswersAction(mockId: string, answers: Record<string, string>, progress: Progress = {}) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { saved: false }
 
   const { data, error } = await supabase
     .from('exam_attempts')
-    .update({ answers })
+    .update({ answers, progress })
     .eq('user_id', user.id)
     .eq('mock_test_id', mockId)
     .eq('status', 'in_progress')

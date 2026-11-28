@@ -6,6 +6,7 @@ import { getKeyedQuestions } from '@/lib/db/answer-keys'
 import { scoreAnswers } from '@/lib/scoring'
 import ScoreRing from '@/components/results/score-ring'
 import { signed } from '@/components/exam/format'
+import { formatDate } from '@/lib/dates'
 
 export const metadata: Metadata = { title: 'Result' }
 
@@ -86,7 +87,7 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
             <p className="eyebrow mt-8 text-marigold">Your result</p>
             <h1 className="display mt-3 text-4xl text-deep-ink sm:text-5xl">{mock.title}</h1>
             <p className="mt-3 text-deep-ink-2">
-              Submitted {new Date(attempt.completed_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+              Submitted {formatDate(attempt.completed_at, { dateStyle: 'medium', timeStyle: 'short' })}
               <span className={`ml-3 rounded-full px-2.5 py-0.5 text-xs font-semibold ${passed ? 'bg-deep-ink text-deep' : 'bg-danger text-white'}`}>{passed ? 'PASS' : 'FAIL'}</span>
             </p>
             <div className="mt-8 flex flex-wrap gap-3">

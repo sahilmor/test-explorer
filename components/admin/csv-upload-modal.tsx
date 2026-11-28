@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { uploadQuestionBankAction } from '@/app/dashboard/admin/question-uploads/actions' 
+import { formatDate } from '@/lib/dates'
 
 export default function CsvUploadModal({ 
   subjectId, 
@@ -81,7 +82,7 @@ export default function CsvUploadModal({
                 <input 
                   name="title" 
                   placeholder="e.g. Organic Chemistry - Batch 1"
-                  defaultValue={`Batch - ${new Date().toLocaleDateString()}`}
+                  defaultValue={`Batch - ${formatDate(Date.now())}`}
                   required 
                   className="w-full px-4 py-3 rounded-md border border-line focus:ring-2 focus:ring-black outline-none text-sm" 
                 />

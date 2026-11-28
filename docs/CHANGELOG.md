@@ -4,6 +4,24 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-28: Fixes from the live demo run
+
+### Added
+| File | Purpose |
+|---|---|
+| `lib/dates.ts` | `formatDate()` always formats in India time (`Asia/Kolkata`); Vercel servers run on UTC |
+| `supabase/migrations/20261128000300_attempt_progress.sql` | `exam_attempts.progress` (marks and current question). Applied locally and online before the code shipped |
+
+### Changed
+| File | Change |
+|---|---|
+| Result page, My attempts, admin messages and message modal, question upload titles, `lib/pilot.ts` | Dates through `formatDate()` / `TIME_ZONE`. The result page showed 8:39 am for a 2:09 pm IST submit |
+| `app/mocktest/actions.ts`, `[mockId]/page.tsx`, `MockTestInterface.tsx`, `components/exam/types.ts` | Visited, marked-for-review and the current question are saved with each answer save and restored on reload or another device |
+| `components/exam/stages/TestStage.tsx` | Submit button in the header below the `lg` breakpoint, where the palette is behind "Questions" |
+| `components/exam/modals/SubmitConfirmationModal.tsx` | "Still unanswered" now counts questions marked for review without an answer (said 18 where 19 were unanswered) |
+
+Checked locally: reload on question 4 kept 1 answered, 1 marked, 2 not answered, 16 not visited and returned to question 4; header Submit opened the summary; a new attempt started clean; the formatter gives 2:09 pm on a UTC clock where the old code gave 8:39 am.
+
 ## 2026-11-28: Live site on the new database
 
 | Item | Change |

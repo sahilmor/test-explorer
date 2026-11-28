@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { uploadQuestionBankAction } from '@/app/dashboard/admin/question-uploads/actions'
 import { toast } from 'sonner'
+import { formatDate } from '@/lib/dates'
 
 export default function SubjectUploader({ streams }: { streams: any[] }) {
   
@@ -151,7 +152,7 @@ export default function SubjectUploader({ streams }: { streams: any[] }) {
                 <input 
                   name="title" 
                   placeholder={`e.g. ${selectedSubject.title} - 2024 Question Bank`}
-                  defaultValue={`${selectedSubject.title} Pool - ${new Date().toLocaleDateString()}`}
+                  defaultValue={`${selectedSubject.title} Pool - ${formatDate(Date.now())}`}
                   required 
                   className="w-full px-4 py-3 rounded-md border border-line focus:ring-2 focus:ring-black outline-none text-sm" 
                 />

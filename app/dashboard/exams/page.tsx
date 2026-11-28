@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import TrendChart from '@/components/results/trend-chart'
+import { formatDate } from '@/lib/dates'
 
 export const metadata: Metadata = { title: 'My attempts' }
 
@@ -21,7 +22,6 @@ export default async function MyAttemptsPage() {
   const done = (attempts ?? []).filter((a) => a.status === 'completed')
   const title = (a: { mock_tests: unknown }) => (a.mock_tests as { title?: string } | null)?.title ?? 'Mock test'
   const pct = (a: { percentage: number | null }) => Number(a.percentage ?? 0)
-  const date = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(d).toLocaleDateString('en-IN', opts)
 
   const summary = done.length
     ? [
@@ -31,7 +31,7 @@ export default async function MyAttemptsPage() {
         ['Latest', `${Math.round(pct(done[0]))}%`],
       ]
     : []
-  const trend = [...done].reverse().map((a) => ({ label: date(a.completed_at!, { day: 'numeric', month: 'short' }), value: pct(a) }))
+  const trend = [...done].reverse().map((a) => ({ label: formatDate(a.completed_at!, { day: 'numeric', month: 'short' }), value: pct(a) }))
 
   return (
     <div className="pb-16">
@@ -92,7 +92,7 @@ export default async function MyAttemptsPage() {
                 <li key={a.id} className="flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{title(a)}</p>
-                    <p className="mt-0.5 text-sm text-ink-3">{date(a.completed_at!, { dateStyle: 'medium' })}</p>
+                    <p className="mt-0.5 text-sm text-ink-3">{formatDate(a.completed_at!, { dateStyle: 'medium' })}</p>
                   </div>
                   <div className="w-40">
                     <p className="text-right font-serif text-xl font-semibold tabular-nums">{Number(a.score)}<span className="text-sm font-normal text-ink-3"> / {Number(a.total_marks)}</span></p>

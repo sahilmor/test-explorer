@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { requireSuperAdmin } from '@/lib/auth/require-role'
 import { revalidatePath } from 'next/cache'
 import { parse } from 'csv-parse/sync'
+import { formatDate } from '@/lib/dates'
 
 // 1. Interface for Type Safety
 interface CSVQuestionRow {
@@ -155,7 +156,7 @@ export async function uploadQuestionBankAction(formData: FormData) {
   const { data: bank, error } = await supabase
     .from('question_banks')
     .insert({ 
-      title: title || `Upload ${new Date().toLocaleDateString()}`, 
+      title: title || `Upload ${formatDate(Date.now())}`, 
       description, 
       subject_id 
     })

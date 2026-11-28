@@ -62,7 +62,7 @@ export default async function MockExamPage({ params }: { params: Promise<{ mockI
   // Resume a running attempt. A new one starts only when the student presses Begin
   const { data: attempt } = await supabase
     .from('exam_attempts')
-    .select('started_at, duration_minutes, answers')
+    .select('started_at, duration_minutes, answers, progress')
     .eq('user_id', user.id)
     .eq('mock_test_id', mockId)
     .eq('status', 'in_progress')
@@ -74,7 +74,7 @@ export default async function MockExamPage({ params }: { params: Promise<{ mockI
       questions={questions}
       mockId={mockId}
       candidate={profile?.full_name || 'Candidate'}
-      resume={attempt ? { secondsLeft: secondsLeft(attempt.started_at, attempt.duration_minutes), answers: attempt.answers } : null}
+      resume={attempt ? { secondsLeft: secondsLeft(attempt.started_at, attempt.duration_minutes), answers: attempt.answers, progress: attempt.progress } : null}
     />
   )
 }

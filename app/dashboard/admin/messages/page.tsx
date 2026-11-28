@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import MessageDetailModal from "@/components/admin/MessageDetailModal";
 import { revalidatePath } from "next/cache";
+import { formatDate } from '@/lib/dates'
 
 export default async function MessagesPage({
   searchParams,
@@ -70,7 +71,7 @@ export default async function MessagesPage({
                       {msg.message}
                     </p>
                     <p className="text-[10px] text-ink-3 mt-1 uppercase font-bold">
-                      {new Date(msg.created_at).toLocaleDateString()}
+                      {formatDate(msg.created_at)}
                     </p>
                   </td>
                   <td className="p-5 text-right">

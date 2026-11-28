@@ -17,6 +17,8 @@ export function SubmitConfirmationModal({ timeLeft, sections, statusOf, onConfir
   })
   const total = rows.reduce((t, r) => ({ answered: t.answered + r.answered, notAnswered: t.notAnswered + r.notAnswered, review: t.review + r.review, notVisited: t.notVisited + r.notVisited }), { answered: 0, notAnswered: 0, review: 0, notVisited: 0 })
   const shown = rows.length > 1 ? [...rows, { subject: 'Total', ...total }] : rows
+  // Includes questions marked for review without an answer
+  const unanswered = sections.reduce((n, s) => n + s.end - s.start + 1, 0) - total.answered
 
   return (
     <ExamDialog
@@ -51,9 +53,9 @@ export function SubmitConfirmationModal({ timeLeft, sections, statusOf, onConfir
           </tbody>
         </table>
       </div>
-      {total.notAnswered + total.notVisited > 0 && (
+      {unanswered > 0 && (
         <p className="mt-4 rounded-md bg-flag-soft px-3 py-2 text-sm text-ink">
-          {total.notAnswered + total.notVisited} question{total.notAnswered + total.notVisited === 1 ? ' is' : 's are'} still unanswered.
+          {unanswered} question{unanswered === 1 ? ' is' : 's are'} still unanswered.
         </p>
       )}
     </ExamDialog>

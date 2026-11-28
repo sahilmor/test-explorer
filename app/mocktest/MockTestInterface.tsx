@@ -8,18 +8,17 @@ import { saveAnswersAction, startMockAction, submitMockTestAction } from './acti
 import { StartStage } from '@/components/exam/stages/StartStage'
 import { TestStage } from '@/components/exam/stages/TestStage'
 import { sectionsOf } from '@/components/exam/format'
-import type { ExamData, Question, QuestionStatus, SaveState } from '@/components/exam/types'
+import type { ExamData, Mark, Progress, Question, QuestionStatus, SaveState } from '@/components/exam/types'
 
 interface MockInterfaceProps {
   exam: ExamData
   questions: Question[]
   mockId: string
   candidate: string
-  resume: { secondsLeft: number; answers: Record<string, string> } | null
+  resume: { secondsLeft: number; answers: Record<string, string>; progress?: Progress } | null
 }
 
 const RETRY_MS = 5000
-type Mark = 'not_answered' | 'review'
 
 export default function MockTestInterface({ exam, questions, mockId, candidate, resume }: MockInterfaceProps) {
   const router = useRouter()
@@ -27,15 +26,18 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
   const [stage, setStage] = useState<'start' | 'test'>(resume ? 'test' : 'start')
   const [starting, setStarting] = useState(false)
   const [timeLeft, setTimeLeft] = useState(resume?.secondsLeft ?? exam.duration_minutes * 60)
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() => Math.max(0, Math.min(resume?.progress?.index ?? 0, questions.length - 1)))
   const [answers, setAnswers] = useState<Record<string, string>>(resume?.answers ?? {})
   // Only what answers cannot tell us: visited and marked for review
-  const [marks, setMarks] = useState<Record<string, Mark>>(() => (questions[0] ? { [questions[0].id]: 'not_answered' } : {}))
+  const [marks, setMarks] = useState<Record<string, Mark>>(
+    () => resume?.progress?.marks ?? (questions[0] ? { [questions[0].id]: 'not_answered' } : {}),
+  )
   const [saveState, setSaveState] = useState<SaveState>('saved')
   const [saveRetry, setSaveRetry] = useState(0)
   const [submitRetry, setSubmitRetry] = useState(0)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const lastSent = useRef(JSON.stringify(resume?.answers ?? {}))
+  // What the server already has; skips saving when nothing changed
+  const lastSent = useRef(JSON.stringify([resume?.answers ?? {}, marks, index]))
   const warned = useRef(false)
   const hadSaveFailure = useRef(false)
 
@@ -76,10 +78,10 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, timeLeft, submitRetry])
 
-  // Save every change, and retry while saving fails
+  // Save every change (answers, marks, current question), and retry while saving fails
   useEffect(() => {
     if (stage !== 'test') return
-    const snapshot = JSON.stringify(answers)
+    const snapshot = JSON.stringify([answers, marks, index])
     if (snapshot === lastSent.current) return
     lastSent.current = snapshot
     setSaveState((s) => (s === 'retrying' ? s : 'saving'))
@@ -95,10 +97,10 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
       hadSaveFailure.current = false
       setSaveState('saved')
     }
-    saveAnswersAction(mockId, answers)
+    saveAnswersAction(mockId, answers, { marks, index })
       .then((res) => (res.saved ? saved() : failed()))
       .catch(failed)
-  }, [stage, answers, saveRetry, mockId])
+  }, [stage, answers, marks, index, saveRetry, mockId])
 
   // Warn before leaving only when something is not saved
   useEffect(() => {
@@ -116,8 +118,13 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
         toast.error(started.error)
         return
       }
-      lastSent.current = JSON.stringify(started.answers)
+      // A second tab may have started this attempt already, so take over its progress too
+      const startMarks = started.progress?.marks ?? marks
+      const startIndex = Math.max(0, Math.min(started.progress?.index ?? 0, questions.length - 1))
+      lastSent.current = JSON.stringify([started.answers, startMarks, startIndex])
       setAnswers(started.answers)
+      setMarks(startMarks)
+      setIndex(startIndex)
       setTimeLeft(started.secondsLeft)
       setStage('test')
     } catch {

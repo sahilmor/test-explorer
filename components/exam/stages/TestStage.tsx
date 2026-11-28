@@ -119,6 +119,8 @@ export function TestStage(props: Props) {
             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] opacity-75">Time left</p>
             <p className="font-serif text-xl font-semibold leading-6 tabular-nums">{formatClock(timeLeft)}</p>
           </div>
+          {/* Below lg the palette (with its Submit) sits behind "Questions", so keep Submit in reach here */}
+          <button type="button" onClick={() => setPanel('submit')} className="btn btn-primary btn-sm lg:hidden">Submit</button>
           <div className="hidden items-center gap-2.5 lg:flex">
             <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full bg-surface-2 text-xs font-semibold">{initials}</span>
             <div className="max-w-32">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { formatDate } from '@/lib/dates'
 
 export default function MessageDetailModal({ message, markAsReadAction }: any) {
   const router = useRouter();
@@ -43,7 +44,7 @@ export default function MessageDetailModal({ message, markAsReadAction }: any) {
               <p className="text-[10px] text-ink-3 font-bold uppercase tracking-widest mb-1">Received On</p>
               <div className="flex items-center gap-2 text-sm font-bold text-ink-2">
                 
-                {new Date(message.created_at).toLocaleDateString(undefined, { dateStyle: 'long' })}
+                {formatDate(message.created_at, { dateStyle: 'long' })}
               </div>
             </div>
           </div>
