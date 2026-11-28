@@ -4,6 +4,16 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-28: Contact details
+
+| File | Change |
+|---|---|
+| `app/contact/page.tsx` | Email `help@testexplorer.space` (was `help@testexplorer.in`), phone `+91 93061 11259` (was `+91 98966 62669`) |
+| `app/privacy/page.tsx` | `privacy@testexplorer.space` (was `privacy@testexplorer.in`) |
+| `docs/EMAIL_AND_GOOGLE_SETUP.md` | Step 6: receiving mail. Neither domain has MX records, so these addresses bounce until forwarding is set up |
+
+Hidden pre-MVP pages (security, getting-started, schools) still mention testexplorer.in; they return 404 and were left alone.
+
 ## 2026-11-28: Toasts, branded email, email confirmation, Google sign-in, loading screens
 
 ### Added

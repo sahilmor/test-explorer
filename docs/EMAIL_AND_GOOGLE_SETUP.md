@@ -67,3 +67,13 @@ Until Google is enabled, the "Continue with Google" button shows a toast and sta
 - Every email button opens `/auth/callback?token_hash=...&type=...` on the site (`app/auth/callback/route.ts`).
 - Google returns to the same route with `?code=`. New Google users get a profile row from the `handle_new_user` trigger (name and photo from Google) and are sent to `/complete-profile` for stream, phone, state and city.
 - Local: emails land in Mailpit at http://127.0.0.1:54324. Google stays off locally unless `GOOGLE_CLIENT_ID` and `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` are set and `[auth.external.google]` is enabled in `supabase/config.toml`.
+
+## 6. Receiving mail at help@ and privacy@testexplorer.space
+
+Resend only sends. The domain has no MX records, so mail to `help@` or `privacy@testexplorer.space` bounces until forwarding is set up. Free option, ImprovMX (improvmx.com):
+
+1. Add domain `testexplorer.space`, forward `*` (all addresses) to your Gmail.
+2. Add the two MX records and the SPF TXT record it shows on the root domain `testexplorer.space`. Keep Resend's records on `send` and `resend._domainkey` as they are.
+3. Send a test to `help@testexplorer.space` from another account.
+
+If the domain's DNS is on Cloudflare, Cloudflare Email Routing does the same for free.

@@ -24,7 +24,7 @@ export default function PrivacyPage() {
         { id: 'protection', title: 'Data security', body: <>
           <p>Data is sent over encrypted connections and stored with Supabase. No method of transmission over the internet is completely secure.</p>
         </> },
-        { id: 'contact', title: 'Questions', body: <p>Write to <a className="link" href="mailto:privacy@testexplorer.in">privacy@testexplorer.in</a>.</p> },
+        { id: 'contact', title: 'Questions', body: <p>Write to <a className="link" href="mailto:privacy@testexplorer.space">privacy@testexplorer.space</a>.</p> },
       ]}
     />
   )
