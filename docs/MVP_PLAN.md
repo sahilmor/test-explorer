@@ -107,7 +107,7 @@ One flow on the target routes. In a browser: new signup, mock, submit, result, r
 
 All blockers in section 4 are fixed. Browser checks: login returns to the requested page, refresh kept answers and time, timeout submitted all answers (12/12), password reset worked and the link worked once. Not tested: offline save retry. Known limits: "marked for review" and current question are not restored after refresh. An email scanner that opens links could use up a reset link.
 
-The user chose to keep the "Topper (Avg)" table and PASS/FAIL line for competitive exams.
+The user chose to keep the "Topper (Avg)" table and PASS/FAIL line for competitive exams. Changed on 2026-11-30: PASS/FAIL removed (neither exam has one), and the made-up topper figures replaced by real numbers from other students' first attempts.
 
 ### Phase 4 status (2026-11-28): design and sample content done
 

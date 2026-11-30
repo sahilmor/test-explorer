@@ -4,6 +4,25 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-30: Real comparison instead of PASS/FAIL and a made-up topper
+
+### Added
+| File | Purpose |
+|---|---|
+| `lib/peers.ts` + test | Compares an attempt with other students' first attempts at the same mock: count, average, best, average time, share scored below. Needs 5 other students |
+
+### Changed
+| File | Change |
+|---|---|
+| Result page | "Compared with other students" uses real attempts (read on the server); until 5 others have taken the mock it says so |
+| `docs/MVP_PLAN.md` | Notes the change to the 2026-11-27 decision |
+
+### Removed
+| What | Why |
+|---|---|
+| PASS/FAIL badge and row (pass at 35%) | Neither NEET UG nor JEE Main has a pass mark |
+| "Compared with the topper" (95% of maximum marks, 80% of your time) | Invented figures shown as real |
+
 ## 2026-11-30: Faster Begin and Submit
 
 Live report: starting and submitting a test was slow. Vercel ran the server code in Washington (iad1) while the database is in Seoul, so every query crossed the Pacific, and submit plus the result page made about 13 of them one after another.

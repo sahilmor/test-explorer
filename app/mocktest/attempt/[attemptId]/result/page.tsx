@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { MIN_PEERS, peerStats, type PeerRow } from '@/lib/peers'
 import { getKeyedQuestions } from '@/lib/db/answer-keys'
 import { scoreAnswers } from '@/lib/scoring'
 import ScoreRing from '@/components/results/score-ring'
@@ -36,13 +38,18 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
     title: string; course_id: string; owner_id: string | null; duration_minutes: number
     marks_correct: number; marks_incorrect: number; marks_unattempted: number
   }
-  const personal = !!mock.owner_id // a mistakes mock: no rank, pass line or topper
+  const personal = !!mock.owner_id // a mistakes mock: no rank or comparison with other students
   const marks = { correct: Number(mock.marks_correct), incorrect: Number(mock.marks_incorrect), unattempted: Number(mock.marks_unattempted) }
   // Independent reads run together; the rank table is for the real paper, so only a mock with the same maximum marks gets a rank
-  const [questions, { data: rankBands }, { count: openCards }] = await Promise.all([
+  const [questions, { data: rankBands }, { count: openCards }, { data: peerRows }] = await Promise.all([
     getKeyedQuestions(attempt.mock_test_id),
     supabase.from('exam_rank_predictions').select('min_score, max_score, approx_rank, approx_percentile').eq('course_id', mock.course_id),
     supabase.from('mistake_cards').select('question_id', { count: 'exact', head: true }).eq('user_id', user.id).is('mastered_at', null),
+    // Students may read only their own attempts, so the server reads everyone's scores for the comparison.
+    // ponytail: reads every attempt of this mock (Supabase caps at 1000 rows); move to a SQL view as numbers grow
+    personal
+      ? Promise.resolve({ data: [] as PeerRow[] })
+      : createAdminClient().from('exam_attempts').select('user_id, score, time_taken_seconds, completed_at').eq('mock_test_id', attempt.mock_test_id).eq('status', 'completed').limit(1000),
   ])
   const r = scoreAnswers(questions, attempt.answers || {}, marks)
 
@@ -69,10 +76,8 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
   // Attempts from before the deck existed (no timing data) added nothing to it
   const deckTracked = progress.first !== undefined
 
-  // Kept by product decision (2026-11-27): reference figures, not real student data
-  const topperScore = Math.min(maxMarks, Math.ceil(maxMarks * 0.95))
-  const topperTime = `${Math.floor((timeTaken * 0.8) / 60)}m`
-  const passed = percentage > 35
+  // Real figures from other students' first attempts at this mock, once there are enough of them
+  const peers = personal ? null : peerStats((peerRows ?? []) as PeerRow[], user.id, score)
 
   const earned = r.correct * marks.correct
   const lost = r.incorrect * Math.abs(marks.incorrect)
@@ -106,7 +111,6 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
             <h1 className="display mt-3 text-4xl text-deep-ink sm:text-5xl">{mock.title}</h1>
             <p className="mt-3 text-deep-ink-2">
               Submitted {formatDate(attempt.completed_at, { dateStyle: 'medium', timeStyle: 'short' })}
-              {!personal && <span className={`ml-3 rounded-full px-2.5 py-0.5 text-xs font-semibold ${passed ? 'bg-deep-ink text-deep' : 'bg-danger text-white'}`}>{passed ? 'PASS' : 'FAIL'}</span>}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={`/mocktest/attempt/${attemptId}/review`} className="btn btn-lg btn-on-deep">Review answers</Link>
@@ -198,18 +202,28 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
             </ul>
           </section>
 
-          {!personal && <section className="card overflow-hidden" aria-labelledby="topper-heading">
-            <h2 id="topper-heading" className="heading px-6 pt-6 text-2xl sm:px-8 sm:pt-8">Compared with the topper</h2>
-            <table className="mt-5 w-full text-sm">
-              <thead className="bg-surface-2 text-left text-ink-2">
-                <tr><th className="px-6 py-2.5 font-medium sm:pl-8">Measure</th><th className="px-4 py-2.5 font-medium">You</th><th className="px-4 py-2.5 font-medium sm:pr-8">Topper (Avg)</th></tr>
-              </thead>
-              <tbody className="tabular-nums">
-                <tr className="border-t border-line"><td className="px-6 py-3.5 text-ink-2 sm:pl-8">Marks</td><td className="px-4 py-3.5 font-semibold">{score} / {maxMarks}</td><td className="px-4 py-3.5 sm:pr-8">{topperScore} / {maxMarks}</td></tr>
-                <tr className="border-t border-line"><td className="px-6 py-3.5 text-ink-2 sm:pl-8">Time taken</td><td className="px-4 py-3.5 font-semibold">{minutes(timeTaken)}</td><td className="px-4 py-3.5 sm:pr-8">{topperTime}</td></tr>
-                <tr className="border-t border-line"><td className="px-6 py-3.5 text-ink-2 sm:pl-8">Result</td><td className="px-4 py-3.5 font-semibold">{passed ? 'PASS' : 'FAIL'}</td><td className="px-4 py-3.5 sm:pr-8">PASS</td></tr>
-              </tbody>
-            </table>
+          {!personal && <section className="card overflow-hidden" aria-labelledby="peers-heading">
+            <h2 id="peers-heading" className="heading px-6 pt-6 text-2xl sm:px-8 sm:pt-8">Compared with other students</h2>
+            {peers ? (
+              <>
+                <p className="px-6 pt-2 text-[15px] leading-7 text-ink-2 sm:px-8">
+                  You scored higher than <strong className="text-ink">{peers.beatPercent}%</strong> of the {peers.students} other students who took this mock. Each counts once, by their first attempt.
+                </p>
+                <table className="mt-5 w-full text-sm">
+                  <thead className="bg-surface-2 text-left text-ink-2">
+                    <tr><th className="px-6 py-2.5 font-medium sm:pl-8">Measure</th><th className="px-4 py-2.5 font-medium">You</th><th className="px-4 py-2.5 font-medium">Average</th><th className="px-4 py-2.5 font-medium sm:pr-8">Best</th></tr>
+                  </thead>
+                  <tbody className="tabular-nums">
+                    <tr className="border-t border-line"><td className="px-6 py-3.5 text-ink-2 sm:pl-8">Marks</td><td className="px-4 py-3.5 font-semibold">{score}</td><td className="px-4 py-3.5">{peers.average}</td><td className="px-4 py-3.5 sm:pr-8">{peers.best}</td></tr>
+                    <tr className="border-t border-line"><td className="px-6 py-3.5 text-ink-2 sm:pl-8">Time taken</td><td className="px-4 py-3.5 font-semibold">{minutes(timeTaken)}</td><td className="px-4 py-3.5">{minutes(peers.averageSeconds)}</td><td className="px-4 py-3.5 sm:pr-8" /></tr>
+                  </tbody>
+                </table>
+              </>
+            ) : (
+              <p className="px-6 pb-6 pt-2 text-[15px] leading-7 text-ink-2 sm:px-8 sm:pb-8">
+                This appears once {MIN_PEERS} other students have taken this mock: the average and best marks, and how many students you beat.
+              </p>
+            )}
           </section>}
         </div>
       </div>
