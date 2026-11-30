@@ -19,6 +19,7 @@ export async function startMockAction(mockId: string, captchaToken?: string) {
     const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken: captchaToken || undefined } })
     if (error || !data.user) {
       console.error('Guest sign-in failed:', error?.message)
+      if (error?.message?.toLowerCase().includes('captcha')) return { error: 'The security check failed. Reload the page and try again.' }
       return { error: 'Log in or sign up to start this test.', needsAccount: true }
     }
     user = data.user

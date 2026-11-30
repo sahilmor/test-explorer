@@ -9,12 +9,11 @@ import AuthShell from '@/components/auth/AuthShell'
 import PasswordField from '@/components/forms/password-field'
 import GoogleSignIn from '@/components/auth/GoogleSignIn'
 import ResendConfirmation from '@/components/auth/ResendConfirmation'
-import Captcha, { CAPTCHA_ON, CAPTCHA_WAIT } from '@/components/auth/Captcha'
+import Captcha, { readCaptcha } from '@/components/auth/Captcha'
 
 export default function LoginPage() {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
-  const [round, setRound] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null)
   // Only used inside click handlers, never rendered, so reading it once is hydration-safe
@@ -27,9 +26,10 @@ export default function LoginPage() {
     // The server accepts only paths inside this site
     formData.set('redirectTo', next ?? '')
 
-    if (CAPTCHA_ON && !formData.get('captchaToken')) { setError(CAPTCHA_WAIT); setLoading(false); return }
+    const captcha = await readCaptcha()
+    if (captcha.error) { setError(captcha.error); setLoading(false); return }
+    if (captcha.token) formData.set('captchaToken', captcha.token)
     const result = await login(formData)
-    setRound((r) => r + 1) // the token is used up either way
     if (result && 'error' in result) {
       setError(result.error || 'Login failed')
       if ('unconfirmed' in result) setUnconfirmedEmail(String(formData.get('email')))
@@ -58,7 +58,7 @@ export default function LoginPage() {
           <div className="text-right text-sm">
             <Link href="/forgot-password" className="link">Forgot password?</Link>
           </div>
-          <Captcha round={round} />
+          <Captcha />
           {error && <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
           {unconfirmedEmail && <ResendConfirmation email={unconfirmedEmail} />}
           <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">{loading ? 'Logging in...' : 'Log in'}</button>

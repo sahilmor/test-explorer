@@ -4,6 +4,17 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-30: Security check waits instead of failing
+
+Live report: pressing Begin as a guest showed "The security check is still running" with no way to tell why.
+
+### Changed
+| File | Change |
+|---|---|
+| `components/auth/Captcha.tsx` | `readCaptcha(id)` waits up to 10 s for the Turnstile token, then clears it and asks for the next one. If Cloudflare refuses, the message names its error code (for example 600010) |
+| Login, signup, forgot-password forms, `ResendConfirmation`, `GuestStart` | Read the token with `readCaptcha` right before each request |
+| `app/mocktest/actions.ts` | A guest start rejected by the CAPTCHA says the security check failed, instead of sending them to sign up |
+
 ## 2026-11-30: CAPTCHA (Cloudflare Turnstile)
 
 Anyone can create a guest account now, so sign-ins can be protected from bots.
