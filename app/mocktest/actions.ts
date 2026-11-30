@@ -12,11 +12,11 @@ import { sendResultWhatsApp, updateMistakeDeck } from '@/lib/db/after-submit'
 
 // Starts the clock, or returns the attempt that is already running.
 // A visitor without an account becomes a guest (anonymous sign-in); signing up later keeps the attempt.
-export async function startMockAction(mockId: string) {
+export async function startMockAction(mockId: string, captchaToken?: string) {
   const supabase = await createClient()
   let { data: { user } } = await supabase.auth.getUser()
   if (!user) {
-    const { data, error } = await supabase.auth.signInAnonymously()
+    const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken: captchaToken || undefined } })
     if (error || !data.user) {
       console.error('Guest sign-in failed:', error?.message)
       return { error: 'Log in or sign up to start this test.', needsAccount: true }

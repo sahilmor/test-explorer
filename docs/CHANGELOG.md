@@ -4,6 +4,25 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-30: CAPTCHA (Cloudflare Turnstile)
+
+Anyone can create a guest account now, so sign-ins can be protected from bots.
+
+### Added
+| File | Purpose |
+|---|---|
+| `components/auth/Captcha.tsx` | Turnstile widget (loaded from Cloudflare, no package). Renders only while `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set; invisible unless Cloudflare asks for a tick. Puts the token in forms as `captchaToken`; `round` gets a fresh token after each request |
+
+### Changed
+| File | Change |
+|---|---|
+| `app/auth/actions.ts` | Login, signup, resend and password reset pass the token to Supabase |
+| `app/mocktest/actions.ts`, `components/exam/GuestStart.tsx` | Guest Begin passes the token to the anonymous sign-in |
+| Login, signup, forgot-password forms, `ResendConfirmation` | Show the widget; wait for its token; get a new one after every attempt |
+| `app/mocktest/MockTestInterface.tsx` | Right after Begin a guest sees "Test started" instead of "Resumed your test. 0 answers are saved." |
+| `supabase/config.toml` | Commented local CAPTCHA block with Cloudflare's always-pass test keys |
+| `docs/EMAIL_AND_GOOGLE_SETUP.md` | Turnstile setup, in the order that keeps logins working |
+
 ## 2026-11-30: Guest mocks, rank estimate, free for every student
 
 Fixes from launch feedback: no account wall before the first mock, no unfinished-looking text, and clear pricing.

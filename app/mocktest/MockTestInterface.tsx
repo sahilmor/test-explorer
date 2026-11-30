@@ -62,7 +62,9 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
   useEffect(() => {
     if (!resume) return
     const kept = Object.keys(resume.answers).length
-    const t = setTimeout(() => toast.info(`Resumed your test. ${kept} ${kept === 1 ? 'answer is' : 'answers are'} saved.`))
+    // A guest's first load comes straight after Begin, with nothing to resume yet
+    const fresh = kept === 0 && exam.duration_minutes * 60 - resume.secondsLeft < 30
+    const t = setTimeout(() => toast.info(fresh ? 'Test started. Your answers save as you go.' : `Resumed your test. ${kept} ${kept === 1 ? 'answer is' : 'answers are'} saved.`))
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

@@ -16,6 +16,9 @@ async function getRedirectPath(userId: string) {
   return profile?.role === 'super_admin' ? '/dashboard/admin' : '/categories'
 }
 
+// The Turnstile token from components/auth/Captcha.tsx; Supabase checks it once CAPTCHA is on
+const captchaOf = (formData: FormData) => (formData.get('captchaToken') as string) || undefined
+
 export async function login(formData: FormData) {
   const supabase = await createClient()
 
@@ -28,6 +31,7 @@ export async function login(formData: FormData) {
   const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
+    options: { captchaToken: captchaOf(formData) },
   })
 
   if (error) {
@@ -87,6 +91,7 @@ export async function signup(formData: FormData) {
       email,
       password,
       options: {
+        captchaToken: captchaOf(formData),
         data: {
           full_name: fullName,
           phone: phone,
@@ -133,9 +138,9 @@ export async function signout() {
   return { success: true }
 }
 
-export async function resendConfirmation(email: string, guest = false) {
+export async function resendConfirmation(email: string, guest = false, captchaToken?: string) {
   const supabase = await createClient()
-  const { error } = await supabase.auth.resend({ type: guest ? 'email_change' : 'signup', email })
+  const { error } = await supabase.auth.resend({ type: guest ? 'email_change' : 'signup', email, options: { captchaToken: captchaToken || undefined } })
   return error ? { error: error.message } : { success: true }
 }
 
@@ -143,7 +148,7 @@ export async function forgotPassword(formData: FormData) {
   const supabase = await createClient()
   const email = formData.get('email') as string
   // The link in the email comes from supabase/templates/recovery.html
-  const { error } = await supabase.auth.resetPasswordForEmail(email)
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { captchaToken: captchaOf(formData) })
 
   if (error) {
     return { error: error.message }

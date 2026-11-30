@@ -67,7 +67,11 @@ Until Google is enabled, the "Continue with Google" button shows a toast and sta
 Supabase dashboard, **Authentication → Sign In / Providers**:
 1. Turn on **Allow anonymous sign-ins**. A visitor who presses Begin on a mock becomes a guest.
 2. Turn on **Allow manual linking**. A guest can then save results with Google.
-3. Optional but recommended: turn on CAPTCHA (Authentication → Attack Protection), since anyone can create a guest.
+3. Recommended: CAPTCHA, since anyone can create a guest. Do it in this order, or every login fails:
+   1. Cloudflare dashboard → **Turnstile** → **Add widget**. Name it Test Explorer, add the hostnames `testexplorer.space` and `www.testexplorer.space`, and choose **Managed**. Copy the **Site key** and the **Secret key**.
+   2. Vercel → Settings → Environment Variables: add `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = the site key (Production and Preview), then redeploy.
+   3. Supabase → **Authentication → Attack Protection**: turn on **Enable CAPTCHA protection**, choose **Turnstile by Cloudflare**, paste the **secret key** and save.
+   The site key is public; the secret key only goes into Supabase. Most visitors never see the check; it shows a box only when Cloudflare is unsure.
 
 Until step 1 is on, Begin sends logged-out visitors to sign up instead.
 

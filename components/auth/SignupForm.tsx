@@ -10,6 +10,7 @@ import ProfileFields from '@/components/forms/profile-fields'
 import PasswordField from '@/components/forms/password-field'
 import GoogleSignIn from '@/components/auth/GoogleSignIn'
 import ResendConfirmation from '@/components/auth/ResendConfirmation'
+import Captcha, { CAPTCHA_ON, CAPTCHA_WAIT } from '@/components/auth/Captcha'
 
 interface SignupFormProps {
   redirectTo?: string
@@ -21,6 +22,7 @@ interface SignupFormProps {
 export default function SignupForm({ redirectTo, prefilledEmail, guest }: SignupFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [round, setRound] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [confirmEmail, setConfirmEmail] = useState<string | null>(null)
 
@@ -28,7 +30,9 @@ export default function SignupForm({ redirectTo, prefilledEmail, guest }: Signup
     setLoading(true)
     setError(null)
     try {
+    if (CAPTCHA_ON && !formData.get('captchaToken')) { setError(CAPTCHA_WAIT); setLoading(false); return }
       const result = await signup(formData)
+    setRound((r) => r + 1) // the token is used up either way
       if (result?.error) {
         setError(result.error)
         setLoading(false)
@@ -87,6 +91,7 @@ export default function SignupForm({ redirectTo, prefilledEmail, guest }: Signup
         </div>
         <ProfileFields />
         <PasswordField autoComplete="new-password" hint="At least 8 characters." />
+        <Captcha round={round} />
         {error && <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
         <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">{loading ? 'Creating account...' : 'Create account'}</button>
         <p className="text-center text-xs text-ink-3">
