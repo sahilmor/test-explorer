@@ -4,6 +4,13 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-30: Favicon matches the new branding
+
+### Changed
+| File | Change |
+|---|---|
+| `app/favicon.ico` | The old blue checklist icon is replaced by the header's mark: brand green circle with ring and a white Fraunces "T" (256 x 256 PNG, transparent corners). The same mark, 600 x 600 on the paper colour, is the Product Hunt logo |
+
 ## 2026-11-30: Real comparison instead of PASS/FAIL and a made-up topper
 
 ### Added
