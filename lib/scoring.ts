@@ -1,7 +1,12 @@
 export interface MarkingScheme { correct: number; incorrect: number; unattempted: number }
+// answer is set for numerical questions (no options); the student's answer is the number they typed
+export type Gradable = { options: { id: string; is_correct: boolean }[]; answer?: number | null }
+
+export const isRight = (q: Gradable, chosen: string) =>
+  q.answer != null ? chosen.trim() !== '' && Math.abs(Number(chosen) - q.answer) < 1e-9 : q.options.some((o) => o.is_correct && o.id === chosen)
 
 export function scoreAnswers(
-  questions: { id: string; subject: string; options: { id: string; is_correct: boolean }[] }[],
+  questions: (Gradable & { id: string; subject: string })[],
   answers: Record<string, string>,
   marks: MarkingScheme,
 ) {
@@ -13,7 +18,7 @@ export function scoreAnswers(
     const selected = answers[q.id]
     let points: number
     if (!selected) { unattempted++; subject.unattempted++; points = marks.unattempted }
-    else if (q.options.some(o => o.is_correct && o.id === selected)) { correct++; subject.correct++; points = marks.correct }
+    else if (isRight(q, selected)) { correct++; subject.correct++; points = marks.correct }
     else { incorrect++; subject.incorrect++; points = marks.incorrect }
     score += points
     subject.score += points

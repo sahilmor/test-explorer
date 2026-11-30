@@ -1,15 +1,16 @@
 // Exam strategy: how sure the student was (confidence tags) and how they spent the time.
 // Pure functions, shared by the result page, the mistakes deck and the WhatsApp summary.
 import type { Confidence, Progress } from '../components/exam/types.ts'
+import { isRight, type Gradable } from './scoring.ts'
 
 export type Marks = { correct: number; incorrect: number }
-export type QuestionLite = { id: string; subject: string; options: { id: string; is_correct: boolean }[] }
+export type QuestionLite = Gradable & { id: string; subject: string }
 export type Outcome = 'correct' | 'wrong' | 'skipped'
 
 export const outcomeOf = (q: QuestionLite, answers: Record<string, string>): Outcome => {
   const chosen = answers[q.id]
   if (!chosen) return 'skipped'
-  return q.options.find((o) => o.id === chosen)?.is_correct ? 'correct' : 'wrong'
+  return isRight(q, chosen) ? 'correct' : 'wrong'
 }
 
 // With +4 / -1 a guess pays off when it is right more than 1 time in 5

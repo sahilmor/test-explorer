@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import type { KeyedQuestion } from '@/lib/db/answer-keys'
+import { isRight } from '@/lib/scoring'
 
 type Outcome = 'correct' | 'wrong' | 'skipped'
 type Filter = 'all' | Outcome
@@ -25,7 +26,7 @@ export default function ReviewInterface({ examTitle, questions, userAnswers, bac
   const outcomes = useMemo(() => questions.map((q): Outcome => {
     const picked = userAnswers[q.id]
     if (!picked) return 'skipped'
-    return q.options.some((o) => o.is_correct && o.id === picked) ? 'correct' : 'wrong'
+    return isRight(q, picked) ? 'correct' : 'wrong'
   }), [questions, userAnswers])
 
   const [filter, setFilter] = useState<Filter>('all')
@@ -91,6 +92,18 @@ export default function ReviewInterface({ examTitle, questions, userAnswers, bac
 
             <p className="font-serif text-[1.35rem] leading-[1.6] whitespace-pre-line">{q.text}</p>
 
+            {q.answer != null ? (
+              <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+                <div className={`rounded-lg border-[1.5px] px-4 py-3.5 ${!picked ? 'border-line bg-surface' : outcome === 'correct' ? 'border-brand bg-brand-soft' : 'border-danger bg-danger-soft'}`}>
+                  <dt className="text-xs font-semibold text-ink-3">Your answer</dt>
+                  <dd className="mt-1 font-serif text-xl tabular-nums">{picked || 'Not answered'}</dd>
+                </div>
+                <div className="rounded-lg border-[1.5px] border-brand bg-brand-soft px-4 py-3.5">
+                  <dt className="text-xs font-semibold text-brand-strong">Correct answer</dt>
+                  <dd className="mt-1 font-serif text-xl tabular-nums">{q.answer}</dd>
+                </div>
+              </dl>
+            ) : (
             <ul className="mt-6 space-y-3">
               {q.options.map((o, k) => {
                 const mine = picked === o.id
@@ -109,6 +122,7 @@ export default function ReviewInterface({ examTitle, questions, userAnswers, bac
                 )
               })}
             </ul>
+            )}
 
             <section className="mt-8 border-l-2 border-brand bg-brand-soft/50 py-4 pl-5 pr-4">
               <h3 className="font-serif text-lg font-semibold">Explanation</h3>

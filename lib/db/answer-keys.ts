@@ -7,6 +7,7 @@ export interface KeyedQuestion {
   text: string
   subject: string
   explanation: string | null
+  answer: number | null
   options: { id: string; text: string; is_correct: boolean }[]
 }
 
@@ -19,20 +20,21 @@ export async function getKeyedQuestions(mockTestId: string): Promise<KeyedQuesti
       id, text, order_index,
       question_bank:question_banks (subject:subjects (title)),
       options:question_options!question_options_question_id_fkey (id, text),
-      key:question_answer_keys (correct_option_id, explanation)
+      key:question_answer_keys (correct_option_id, correct_value, explanation)
     )`)
     .eq('mock_test_id', mockTestId)
 
   if (error) throw new Error(`Failed to load questions: ${error.message}`)
 
   // Same order as the test screen, so question numbers match
+  type Key = { correct_option_id: string | null; correct_value: number | string | null; explanation: string | null }
   type Row = {
     position: number | null
     question: {
       id: string; text: string; order_index: number
       question_bank: { subject: { title: string } | null } | null
       options: { id: string; text: string }[]
-      key: { correct_option_id: string; explanation: string | null } | { correct_option_id: string; explanation: string | null }[] | null
+      key: Key | Key[] | null
     } | null
   }
   const rows = (data as unknown as Row[])
@@ -50,6 +52,7 @@ export async function getKeyedQuestions(mockTestId: string): Promise<KeyedQuesti
       text: q.text,
       subject: q.question_bank?.subject?.title || 'General',
       explanation: key?.explanation ?? null,
+      answer: key?.correct_value == null ? null : Number(key.correct_value),
       options: q.options.map((o) => ({ ...o, is_correct: o.id === key?.correct_option_id })),
     }
   })

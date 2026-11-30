@@ -4,6 +4,27 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-30: Full NEET UG and JEE Main mocks, numerical answers
+
+Full-length mocks for the Reddit launch. Every question is original (not copied from NTA papers, which are copyrighted) and follows the current NTA pattern and syllabus.
+
+### Added
+| File | Purpose |
+|---|---|
+| `content/neet-ug-full-mock-1/` | NEET UG Full Mock 1: 180 questions, 45 each in Physics, Chemistry, Botany, Zoology; 180 min, +4 / -1, 720 marks. Includes assertion-reason and statement questions |
+| `content/jee-main-full-mock-1/` | JEE Main Full Mock 1: 75 questions, 20 single-answer + 5 numerical per subject (Mathematics, Physics, Chemistry); 180 min, +4 / -1 in both sections, 300 marks. New course `jee-main` under Engineering Entrance |
+| `scripts/load-mock.mjs` | Checks a paper (counts per subject, 4 distinct options, valid answer, explanation, no duplicates, prints the A/B/C/D answer spread), then loads it. Skips a mock already loaded; the mock goes live only once every question is in. `--check` validates without the database |
+| `supabase/migrations/20261130000000_numerical_answers.sql` | `question_answer_keys.correct_value`; a key holds either an option or a number. Applied locally and online |
+
+### Changed
+| File | Change |
+|---|---|
+| `lib/scoring.ts` | `isRight`: numerical questions match the typed number (8.0 counts as 8); used by scoring, the strategy report, the mistakes deck and review |
+| `lib/db/answer-keys.ts` | Reads `correct_value` as `answer` |
+| Test screen | A question with no options shows a number box (digits, one point, one minus sign) and a Numerical tag; clearing the box clears the answer. Instructions mention Section B when a paper has numerical questions |
+| Review page | Numerical questions show your answer next to the correct one |
+| Profile | WhatsApp section hidden until `WHATSAPP_TOKEN` is set; saving the profile then leaves the WhatsApp fields untouched |
+
 ## 2026-11-28: Exam strategy, mistakes deck and WhatsApp reports
 
 The differentiator: help students turn what they know into marks. Chosen from six ideas: 1 (confidence tagging), 2 (time analysis), 3 (mistakes mock), 6 (WhatsApp).

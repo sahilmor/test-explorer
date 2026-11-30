@@ -10,7 +10,8 @@ type Profile = {
   whatsapp_opt_in?: boolean; parent_phone?: string | null; parent_whatsapp_opt_in?: boolean
 } | null
 
-export default function ProfileForm({ profile, email }: { profile: Profile; email?: string }) {
+// whatsapp: the WhatsApp section shows only once WHATSAPP_TOKEN is set
+export default function ProfileForm({ profile, email, whatsapp }: { profile: Profile; email?: string; whatsapp?: boolean }) {
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (formData: FormData) => {
@@ -37,6 +38,7 @@ export default function ProfileForm({ profile, email }: { profile: Profile; emai
       </div>
       <ProfileFields defaults={profile ?? {}} />
 
+      {whatsapp && (
       <fieldset className="rounded-lg border border-line p-4 sm:p-5">
         <legend className="px-1 font-serif text-lg font-semibold">WhatsApp updates</legend>
         <label className="flex items-start gap-3 text-[15px] leading-6">
@@ -55,6 +57,7 @@ export default function ProfileForm({ profile, email }: { profile: Profile; emai
         </label>
         <p className="hint mt-3">Turn either off here at any time.</p>
       </fieldset>
+      )}
 
       <div className="flex justify-end">
         <button type="submit" disabled={loading} className="btn btn-primary">{loading ? 'Saving...' : 'Save changes'}</button>

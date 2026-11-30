@@ -12,12 +12,13 @@ interface Props {
   exam: ExamData
   sections: Section[]
   questionCount: number
+  numerical?: boolean
   candidate: string
   starting: boolean
   onStart: () => void
 }
 
-export function StartStage({ exam, sections, questionCount, candidate, starting, onStart }: Props) {
+export function StartStage({ exam, sections, questionCount, numerical, candidate, starting, onStart }: Props) {
   const [agreed, setAgreed] = useState(false)
   const maxMarks = questionCount * exam.marks_correct
   const facts = [
@@ -65,7 +66,7 @@ export function StartStage({ exam, sections, questionCount, candidate, starting,
 
           <section className="mt-12" aria-labelledby="instructions-heading">
             <h2 id="instructions-heading" className="heading text-2xl">Instructions</h2>
-            <div className="mt-6"><InstructionsList exam={exam} /></div>
+            <div className="mt-6"><InstructionsList exam={exam} numerical={numerical} /></div>
           </section>
 
           <section className="mt-12" aria-labelledby="palette-heading">

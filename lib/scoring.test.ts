@@ -9,3 +9,10 @@ test('applies marking scheme to correct, wrong and skipped answers', () => {
   assert.deepEqual([r.score, r.totalMarks, r.correct, r.incorrect, r.unattempted], [3, 12, 1, 1, 1])
   assert.deepEqual(r.sections, [{ subject: 'Physics', score: 3, total: 12, correct: 1, incorrect: 1, unattempted: 1 }])
 })
+
+test('numerical questions match the typed number', async () => {
+  const { isRight } = await import('./scoring.ts')
+  const q = { options: [], answer: 12 }
+  for (const typed of ['12', '12.0', ' 12', '012']) assert.equal(isRight(q, typed), true, typed)
+  for (const typed of ['', ' ', '13', '-12', '12.5', 'x']) assert.equal(isRight(q, typed), false, typed)
+})

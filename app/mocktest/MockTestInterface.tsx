@@ -171,7 +171,9 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
     setIndex(i)
   }
 
-  const handleAnswer = (questionId: string, optionId: string) => setAnswers((a) => ({ ...a, [questionId]: optionId }))
+  // An option id, or the typed number for a numerical question; an empty box clears the answer
+  const handleAnswer = (questionId: string, value: string) =>
+    setAnswers((a) => (value === '' ? Object.fromEntries(Object.entries(a).filter(([id]) => id !== questionId)) : { ...a, [questionId]: value }))
   const handleSaveNext = () => {
     setMarks((m) => ({ ...m, [current.id]: 'not_answered' }))
     goTo(index + 1)
@@ -228,7 +230,7 @@ export default function MockTestInterface({ exam, questions, mockId, candidate, 
   return (
     <>
       {stage === 'start' ? (
-        <StartStage exam={exam} sections={sections} questionCount={questions.length} candidate={candidate} starting={starting} onStart={handleStart} />
+        <StartStage exam={exam} sections={sections} questionCount={questions.length} numerical={questions.some((q) => q.options.length === 0)} candidate={candidate} starting={starting} onStart={handleStart} />
       ) : (
         <TestStage
           exam={exam}

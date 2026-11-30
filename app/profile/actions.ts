@@ -34,9 +34,8 @@ export async function updateProfileAction(formData: FormData) {
       state: state,
       city: city,
       stream: stream,
-      whatsapp_opt_in: whatsappOptIn,
-      parent_phone: parentPhone || null,
-      parent_whatsapp_opt_in: parentOptIn,
+      // Only when the WhatsApp section was on the form
+      ...(formData.has('parentPhone') && { whatsapp_opt_in: whatsappOptIn, parent_phone: parentPhone || null, parent_whatsapp_opt_in: parentOptIn }),
       updated_at: new Date().toISOString()
     })
     .eq('id', user.id)

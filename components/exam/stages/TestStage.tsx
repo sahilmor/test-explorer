@@ -181,6 +181,7 @@ export function TestStage(props: Props) {
                 </h2>
                 <div className="ml-auto flex flex-wrap gap-1.5">
                   {sections.length > 1 && <span className="tag">{q.subject}</span>}
+                  {q.options.length === 0 && <span className="tag">Numerical</span>}
                   <span className="tag"><span className="font-semibold text-brand">{signed(exam.marks_correct)}</span> correct</span>
                   <span className="tag"><span className="font-semibold text-danger">{signed(exam.marks_incorrect)}</span> wrong</span>
                 </div>
@@ -195,6 +196,22 @@ export function TestStage(props: Props) {
 
                 <p className="font-serif text-[1.35rem] leading-[1.6] whitespace-pre-line">{q.text}</p>
 
+                {q.options.length === 0 ? (
+                  <div className="mt-7">
+                    <label htmlFor={`num-${q.id}`} className="label">Your answer</label>
+                    <input
+                      key={q.id}
+                      id={`num-${q.id}`}
+                      type="text"
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={answers[q.id] ?? ''}
+                      onChange={(e) => { const v = e.target.value.replace(/[^0-9.-]/g, ''); if (/^-?\d*\.?\d*$/.test(v)) onAnswer(q.id, v) }}
+                      placeholder="Type a number"
+                      className="field max-w-xs font-serif text-xl tabular-nums"
+                    />
+                  </div>
+                ) : (
                 <fieldset className="mt-7">
                   <legend className="sr-only">Options for question {index + 1}</legend>
                   <div className="space-y-2.5">
@@ -213,6 +230,7 @@ export function TestStage(props: Props) {
                     })}
                   </div>
                 </fieldset>
+                )}
                 {answers[q.id] ? (
                   <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="How sure are you of this answer?">
                     <span className="mr-1 text-sm font-medium text-ink-2">How sure are you?</span>
@@ -233,7 +251,7 @@ export function TestStage(props: Props) {
                     <span className="text-xs text-ink-3">Your result shows which ones paid off.</span>
                   </div>
                 ) : (
-                  <p className="mt-5 text-xs text-ink-3">Select an option. It is saved straight away.</p>
+                  <p className="mt-5 text-xs text-ink-3">{q.options.length === 0 ? 'Type the number. It is saved as you type.' : 'Select an option. It is saved straight away.'}</p>
                 )}
               </div>
             </article>
@@ -275,7 +293,7 @@ export function TestStage(props: Props) {
       {panel === 'paper' && <QuestionPaperModal questions={questions} sections={sections} statusOf={statusOf} onJump={jump} onClose={() => setPanel(null)} />}
       {panel === 'instructions' && (
         <ExamDialog title="Instructions" onClose={() => setPanel(null)} wide>
-          <InstructionsList exam={exam} />
+          <InstructionsList exam={exam} numerical={questions.some((x) => x.options.length === 0)} />
         </ExamDialog>
       )}
       {panel === 'submit' && (

@@ -2,10 +2,11 @@ import { formatDuration, signed, STATUS } from './format'
 import { StatusChip } from './StatusChip'
 import type { ExamData, QuestionStatus } from './types'
 
-export function InstructionsList({ exam }: { exam: ExamData }) {
+// numerical: the paper has questions answered by typing a number (JEE Main Section B)
+export function InstructionsList({ exam, numerical }: { exam: ExamData; numerical?: boolean }) {
   const items = [
     <>The timer at the top right counts down from <strong>{formatDuration(exam.duration_minutes)}</strong>. When it reaches zero, your test is submitted automatically.</>,
-    <>Each question has four options and one correct answer. A correct answer scores <strong>{signed(exam.marks_correct)}</strong>, a wrong answer <strong>{signed(exam.marks_incorrect)}</strong>, and a question left blank <strong>{signed(exam.marks_unattempted)}</strong>.</>,
+    <>{numerical ? <>Section A questions have four options and one correct answer. Section B questions, tagged <strong>Numerical</strong>, ask you to type a whole number.</> : 'Each question has four options and one correct answer.'} A correct answer scores <strong>{signed(exam.marks_correct)}</strong>, a wrong answer <strong>{signed(exam.marks_incorrect)}</strong>, and a question left blank <strong>{signed(exam.marks_unattempted)}</strong>.</>,
     <>Your answer is saved the moment you select it. If the connection drops, the screen tells you and keeps retrying. You can reload the page without losing saved answers or time.</>,
     <><strong>Save &amp; next</strong> moves to the next question. <strong>Mark for review &amp; next</strong> flags the question so you can come back. <strong>Clear response</strong> removes your answer.</>,
     <>A question you answered and marked for review is still scored.</>,

@@ -19,7 +19,7 @@ export default async function ProfilePage() {
       <h1 className="heading mt-2 text-3xl sm:text-4xl">Your profile</h1>
 
       <section className="card mt-8 p-6 sm:p-8">
-        <ProfileForm profile={profile} email={user.email} />
+        <ProfileForm profile={profile} email={user.email} whatsapp={!!process.env.WHATSAPP_TOKEN} />
       </section>
 
       <section className="card mt-6 flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8">
