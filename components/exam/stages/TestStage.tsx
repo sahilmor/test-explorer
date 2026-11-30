@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { LogoMark } from '@/components/layout/logo'
-import { ExamCalculator } from '../modals/ExamCalculator'
 import { QuestionPaperModal } from '../modals/QuestionPaperModal'
 import { SubmitConfirmationModal } from '../modals/SubmitConfirmationModal'
 import { ExamDialog } from '../ExamDialog'
@@ -47,7 +46,6 @@ const CONFIDENCE: { level: Confidence; label: string }[] = [
 export function TestStage(props: Props) {
   const { exam, questions, sections, candidate, index, answers, confidence, statusOf, timeLeft, saveState, onNavigate, onAnswer, onConfidence, onSaveNext, onReviewNext, onClear, onSubmit } = props
   const [panel, setPanel] = useState<null | 'paper' | 'instructions' | 'submit'>(null)
-  const [calculator, setCalculator] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
   const q = questions[index]
@@ -159,7 +157,6 @@ export function TestStage(props: Props) {
           <div className="flex shrink-0 items-center justify-end gap-1">
             <button type="button" onClick={() => setPanel('paper')} className="btn btn-ghost btn-sm hidden sm:inline-flex">Question paper</button>
             <button type="button" onClick={() => setPanel('instructions')} className="btn btn-ghost btn-sm hidden sm:inline-flex">Instructions</button>
-            <button type="button" aria-pressed={calculator} onClick={() => setCalculator(!calculator)} className={`btn btn-sm ${calculator ? 'btn-secondary' : 'btn-ghost'}`}>Calculator</button>
             <button type="button" onClick={() => setPaletteOpen(true)} className="btn btn-secondary btn-sm lg:hidden">Questions</button>
           </div>
         </div>
@@ -289,7 +286,6 @@ export function TestStage(props: Props) {
         </div>
       )}
 
-      {calculator && <ExamCalculator onClose={() => setCalculator(false)} />}
       {panel === 'paper' && <QuestionPaperModal questions={questions} sections={sections} statusOf={statusOf} onJump={jump} onClose={() => setPanel(null)} />}
       {panel === 'instructions' && (
         <ExamDialog title="Instructions" onClose={() => setPanel(null)} wide>

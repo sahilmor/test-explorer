@@ -25,6 +25,11 @@ Full-length mocks for the Reddit launch. Every question is original (not copied 
 | Review page | Numerical questions show your answer next to the correct one |
 | Profile | WhatsApp section hidden until `WHATSAPP_TOKEN` is set; saving the profile then leaves the WhatsApp fields untouched |
 
+### Removed
+| File | Why |
+|---|---|
+| `components/exam/modals/ExamCalculator.tsx` and the Calculator button on the test screen | Neither NEET UG nor JEE Main allows a calculator, so the mocks should not either |
+
 ## 2026-11-28: Exam strategy, mistakes deck and WhatsApp reports
 
 The differentiator: help students turn what they know into marks. Chosen from six ideas: 1 (confidence tagging), 2 (time analysis), 3 (mistakes mock), 6 (WhatsApp).
