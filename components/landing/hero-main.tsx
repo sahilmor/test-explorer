@@ -1,6 +1,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
 
+// Sat 5 Dec 2026, 00:00 Pacific
+const phLive = () => Date.now() >= Date.parse('2026-12-05T08:00:00Z')
+
 // quickTestId: the NEET UG quick test, which anyone can start without an account
 export default function HeroMain({ quickTestId }: { quickTestId?: string }) {
   const facts = [['180', 'Questions'], ['3 h', 'Duration'], ['720', 'Max marks'], ['+4 / −1', 'Marking']]
@@ -21,6 +24,15 @@ export default function HeroMain({ quickTestId }: { quickTestId?: string }) {
             {quickTestId && <Link href={`/mocktest/${quickTestId}`} className="btn btn-secondary btn-lg">Try a 20-question NEET quick test</Link>}
           </div>
           <p className="mt-4 text-[15px] text-ink-2"><strong className="font-semibold text-ink">Free for every student.</strong> No account needed to start.</p>
+          {/* Product Hunt's own badge; the post is private until launch day, so it appears from then */}
+          {phLive() && (
+            <a href="https://www.producthunt.com/posts/test-explorer?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-test-explorer" target="_blank" rel="noopener noreferrer" className="mt-6 inline-block">
+              {(['light', 'dark'] as const).map((theme) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={theme} src={`https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1336880&theme=${theme}`} alt="Test Explorer on Product Hunt" width={250} height={54} className={theme === 'light' ? 'dark:hidden' : 'hidden dark:block'} />
+              ))}
+            </a>
+          )}
 
           <div className="card-flat mt-10 max-w-lg overflow-hidden">
             <p className="border-b border-dashed border-line-strong bg-paper px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">NEET UG paper</p>

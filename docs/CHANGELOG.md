@@ -4,6 +4,13 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-30: Product Hunt badge on the home page
+
+### Changed
+| File | Change |
+|---|---|
+| `components/landing/hero-main.tsx` | Product Hunt's own "Find us on Product Hunt" badge under "Free for every student", linking to the launch (post 1336880). Light or dark badge follows the site theme. Shown only from the launch, Sat 5 Dec 2026 00:00 Pacific, because the post is private before then |
+
 ## 2026-11-30: Favicon matches the new branding
 
 ### Changed
