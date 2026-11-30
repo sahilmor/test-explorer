@@ -74,43 +74,35 @@ export async function submitMockTestAction(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Unauthorized' }
 
-  // Only a started, unfinished attempt owned by this user can be submitted
-  const { data: attempt } = await supabase
-    .from('exam_attempts')
-    .select('id, started_at, duration_minutes, answers, progress')
-    .eq('user_id', user.id)
-    .eq('mock_test_id', mockId)
-    .eq('status', 'in_progress')
-    .maybeSingle()
+  // Only a started, unfinished attempt owned by this user can be submitted. The three reads run together.
+  const [{ data: attempt }, { data: mock }, keyed] = await Promise.all([
+    supabase
+      .from('exam_attempts')
+      .select('id, started_at, duration_minutes, answers, progress')
+      .eq('user_id', user.id)
+      .eq('mock_test_id', mockId)
+      .eq('status', 'in_progress')
+      .maybeSingle(),
+    supabase
+      .from('mock_tests')
+      .select('title, course_id, owner_id, marks_correct, marks_incorrect, marks_unattempted')
+      .eq('id', mockId)
+      .single(),
+    getKeyedQuestions(mockId),
+  ])
   if (!attempt) return { error: 'Attempt not found or already submitted.', finished: true }
+  if (!mock) return { error: 'Failed to load marking scheme.' }
 
   // After the deadline only what was saved in time counts
   const tooLate = isTooLate(attempt.started_at, attempt.duration_minutes)
   const finalAnswers = tooLate ? (attempt.answers as Record<string, string>) : answers
   const finalProgress = tooLate ? (attempt.progress as Progress) : progress
 
-  const { data: mock } = await supabase
-    .from('mock_tests')
-    .select('title, course_id, owner_id, marks_correct, marks_incorrect, marks_unattempted')
-    .eq('id', mockId)
-    .single()
-  if (!mock) return { error: 'Failed to load marking scheme.' }
-
-  const keyed = await getKeyedQuestions(mockId)
   const marks = { correct: Number(mock.marks_correct), incorrect: Number(mock.marks_incorrect), unattempted: Number(mock.marks_unattempted) }
   const result = scoreAnswers(keyed, finalAnswers, marks)
 
   // Time comes from the server clock, capped at the test duration
   const timeTaken = timeTakenSeconds(attempt.started_at, attempt.duration_minutes)
-
-  const { data: prediction } = await supabase
-    .from('exam_rank_predictions')
-    .select('approx_rank, approx_percentile')
-    .eq('course_id', mock.course_id)
-    .lte('min_score', result.score)
-    .gte('max_score', result.score)
-    .limit(1)
-    .maybeSingle()
 
   // Students have no permission to write scores, so the server does it
   const admin = createAdminClient()
@@ -151,8 +143,6 @@ export async function submitMockTestAction(
     title: mock.title as string,
     timeTaken,
     ...result,
-    predictedRank: prediction?.approx_rank ?? null,
-    predictedPercentile: prediction?.approx_percentile ?? null,
   }
 }
 

@@ -38,7 +38,12 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
   }
   const personal = !!mock.owner_id // a mistakes mock: no rank, pass line or topper
   const marks = { correct: Number(mock.marks_correct), incorrect: Number(mock.marks_incorrect), unattempted: Number(mock.marks_unattempted) }
-  const questions = await getKeyedQuestions(attempt.mock_test_id)
+  // Independent reads run together; the rank table is for the real paper, so only a mock with the same maximum marks gets a rank
+  const [questions, { data: rankBands }, { count: openCards }] = await Promise.all([
+    getKeyedQuestions(attempt.mock_test_id),
+    supabase.from('exam_rank_predictions').select('min_score, max_score, approx_rank, approx_percentile').eq('course_id', mock.course_id),
+    supabase.from('mistake_cards').select('question_id', { count: 'exact', head: true }).eq('user_id', user.id).is('mastered_at', null),
+  ])
   const r = scoreAnswers(questions, attempt.answers || {}, marks)
 
   // The saved score is the record; the breakdown is recomputed for display
@@ -49,11 +54,6 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
   const accuracy = attempted > 0 ? Math.round((r.correct / attempted) * 100) : 0
   const timeTaken = attempt.time_taken_seconds ?? 0
 
-  // The rank table is for the real paper, so only a mock with the same maximum marks gets a rank
-  const { data: rankBands } = await supabase
-    .from('exam_rank_predictions')
-    .select('min_score, max_score, approx_rank, approx_percentile')
-    .eq('course_id', mock.course_id)
   const paperMarks = Math.max(0, ...(rankBands ?? []).map((b) => Number(b.max_score)))
   const fullLength = paperMarks > 0 && maxMarks === paperMarks
   const prediction = fullLength ? (rankBands ?? []).find((b) => Number(b.min_score) <= score && score <= Number(b.max_score)) : undefined
@@ -62,12 +62,9 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
   const progress = (attempt.progress ?? {}) as Progress
   const confidence = confidenceReport(questions, attempt.answers || {}, progress.confidence, marks)
   const timing = timeReport(questions, attempt.answers || {}, progress, marks)
-  const [{ count: openCards }, { count: masteredNow }] = await Promise.all([
-    supabase.from('mistake_cards').select('question_id', { count: 'exact', head: true }).eq('user_id', user.id).is('mastered_at', null),
-    personal
-      ? supabase.from('mistake_cards').select('question_id', { count: 'exact', head: true }).eq('user_id', user.id).in('question_id', questions.map((q) => q.id)).gte('mastered_at', attempt.started_at)
-      : Promise.resolve({ count: 0 }),
-  ])
+  const { count: masteredNow } = personal
+    ? await supabase.from('mistake_cards').select('question_id', { count: 'exact', head: true }).eq('user_id', user.id).in('question_id', questions.map((q) => q.id)).gte('mastered_at', attempt.started_at)
+    : { count: 0 }
   const lucky = confidence.levels.half.correct + confidence.levels.guess.correct
   // Attempts from before the deck existed (no timing data) added nothing to it
   const deckTracked = progress.first !== undefined

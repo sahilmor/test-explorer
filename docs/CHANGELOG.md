@@ -4,6 +4,18 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-30: Faster Begin and Submit
+
+Live report: starting and submitting a test was slow. Vercel ran the server code in Washington (iad1) while the database is in Seoul, so every query crossed the Pacific, and submit plus the result page made about 13 of them one after another.
+
+### Changed
+| File | Change |
+|---|---|
+| `vercel.json` | `"regions": ["icn1"]`: server code runs in Seoul, next to Supabase |
+| `app/mocktest/actions.ts` | Submit reads the attempt, the marking and the answer keys together; dropped an unused rank lookup |
+| Result page | Answer keys, rank table and deck count are read together |
+| `app/mocktest/[mockId]/page.tsx` | Questions and the running attempt are read together |
+
 ## 2026-11-30: Security check waits instead of failing
 
 Live report: pressing Begin as a guest showed "The security check is still running" with no way to tell why.

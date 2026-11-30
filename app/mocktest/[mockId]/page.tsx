@@ -50,15 +50,25 @@ export default async function MockExamPage({ params }: { params: Promise<{ mockI
     )
   }
 
-  // Questions without answers or explanations; those stay on the server
-  const { data: rows, error } = await supabase
-    .from('mock_test_questions')
-    .select(`position, question:questions (
-      id, text, direction, order_index,
-      options:question_options!question_options_question_id_fkey (id, text),
-      question_bank:question_banks (subject:subjects (title))
-    )`)
-    .eq('mock_test_id', mockId)
+  // Questions without answers or explanations (those stay on the server), and a running attempt to resume.
+  // A new attempt starts only when the student presses Begin.
+  const [{ data: rows, error }, { data: attempt }] = await Promise.all([
+    supabase
+      .from('mock_test_questions')
+      .select(`position, question:questions (
+        id, text, direction, order_index,
+        options:question_options!question_options_question_id_fkey (id, text),
+        question_bank:question_banks (subject:subjects (title))
+      )`)
+      .eq('mock_test_id', mockId),
+    supabase
+      .from('exam_attempts')
+      .select('started_at, duration_minutes, answers, progress')
+      .eq('user_id', user.id)
+      .eq('mock_test_id', mockId)
+      .eq('status', 'in_progress')
+      .maybeSingle(),
+  ])
   if (error) console.error('Questions fetch error:', error)
 
   // Fixed order, so question numbers stay the same after a refresh
@@ -76,14 +86,6 @@ export default async function MockExamPage({ params }: { params: Promise<{ mockI
       options: q.options,
     }))
 
-  // Resume a running attempt. A new one starts only when the student presses Begin
-  const { data: attempt } = await supabase
-    .from('exam_attempts')
-    .select('started_at, duration_minutes, answers, progress')
-    .eq('user_id', user.id)
-    .eq('mock_test_id', mockId)
-    .eq('status', 'in_progress')
-    .maybeSingle()
 
   return (
     <MockTestInterface
