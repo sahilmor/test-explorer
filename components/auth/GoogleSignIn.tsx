@@ -5,7 +5,8 @@ import { toast } from 'sonner'
 import { createClient } from '@/lib/supabase/client'
 
 // Google sends the user back to /auth/callback, which signs them in and asks new users to finish their profile.
-export default function GoogleSignIn({ next }: { next?: string | null }) {
+// guest: link Google to the guest's anonymous account instead, so the tests they took stay theirs.
+export default function GoogleSignIn({ next, guest }: { next?: string | null; guest?: boolean }) {
   const [loading, setLoading] = useState(false)
 
   const signIn = async () => {
@@ -21,7 +22,10 @@ export default function GoogleSignIn({ next }: { next?: string | null }) {
     if (!settings?.external?.google) return unavailable()
 
     const redirectTo = `${window.location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ''}`
-    const { error } = await createClient().auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
+    const auth = createClient().auth
+    const { error } = guest
+      ? await auth.linkIdentity({ provider: 'google', options: { redirectTo } })
+      : await auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
     if (error) unavailable()
   }
 

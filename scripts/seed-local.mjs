@@ -64,7 +64,7 @@ if (!ok(await db.from('courses').select('id').eq('slug', 'neet-ug')).length) {
     description: 'The national entrance exam for MBBS, BDS and AYUSH courses. 180 questions across Physics, Chemistry, Botany and Zoology in 3 hours.',
   })
   const mock = await add('mock_tests', {
-    course_id: course.id, title: 'NEET UG Short Mock 1', description: 'A 20-question sample across all four subjects.',
+    course_id: course.id, title: 'NEET UG Quick Test', description: 'Twenty questions across all four subjects in 20 minutes. Start without an account.',
     duration_minutes: 20, total_marks: 80, marks_correct: 4, marks_incorrect: -1, marks_unattempted: 0,
   })
   const blueprint = await add('mock_blueprints', { course_id: course.id, title: 'NEET UG Full Mock', total_duration_minutes: 180, total_marks: 720 })

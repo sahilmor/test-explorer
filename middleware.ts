@@ -41,7 +41,8 @@ export async function middleware(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (user && AUTH_ROUTES.includes(path)) {
+  // Guests (anonymous sign-in) may still log in or sign up
+  if (user && !user.is_anonymous && AUTH_ROUTES.includes(path)) {
     return NextResponse.redirect(new URL('/categories', request.url))
   }
   if (!user && access === 'signed-in') {

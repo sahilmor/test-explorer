@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Confirm your new email for Test Explorer</title>
+<title>Confirm your email for Test Explorer</title>
 </head>
 <body style="margin:0; padding:0; background:#f6f4ef;">
 <!-- Test Explorer email. Shared layout: keep all six templates in step. -->
-<div style="display:none; max-height:0; overflow:hidden; opacity:0;">Confirm the new email address on your Test Explorer account.</div>
+<div style="display:none; max-height:0; overflow:hidden; opacity:0;">{{ if .Email }}Confirm the new email address on your Test Explorer account.{{ else }}Confirm your email to save your Test Explorer results.{{ end }}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f4ef;">
   <tr>
     <td align="center" style="padding:32px 16px;">
@@ -29,20 +29,20 @@
         </tr>
         <tr>
           <td style="background:#ffffff; border-left:1px solid #e1dbd0; border-right:1px solid #e1dbd0; padding:36px 32px 28px; font-family:-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color:#1b2530;">
-            <p style="margin:0 0 10px; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#0d6b5b; font-weight:bold;">Email change</p>
-            <h1 style="margin:0 0 18px; font-family:Georgia, 'Times New Roman', serif; font-size:28px; line-height:1.25; font-weight:bold; color:#1b2530;">Confirm your new email</h1>
+            <p style="margin:0 0 10px; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#0d6b5b; font-weight:bold;">{{ if .Email }}Email change{{ else }}Save your results{{ end }}</p>
+            <h1 style="margin:0 0 18px; font-family:Georgia, 'Times New Roman', serif; font-size:28px; line-height:1.25; font-weight:bold; color:#1b2530;">{{ if .Email }}Confirm your new email{{ else }}Confirm your email{{ end }}</h1>
             <p style="margin:0 0 16px; font-size:16px; line-height:1.65; color:#4a5562;">{{ if .Data.full_name }}Hi {{ .Data.full_name }},{{ else }}Hi,{{ end }}</p>
-            <p style="margin:0 0 16px; font-size:16px; line-height:1.65; color:#4a5562;">You asked to change the email on your Test Explorer account from <strong style="color:#1b2530;">{{ .Email }}</strong> to <strong style="color:#1b2530;">{{ .NewEmail }}</strong>.</p>
+            <p style="margin:0 0 16px; font-size:16px; line-height:1.65; color:#4a5562;">{{ if .Email }}You asked to change the email on your Test Explorer account from <strong style="color:#1b2530;">{{ .Email }}</strong> to <strong style="color:#1b2530;">{{ .NewEmail }}</strong>.{{ else }}You signed up with <strong style="color:#1b2530;">{{ .NewEmail }}</strong> after taking a mock as a guest. Confirm this email and the tests you took are saved to your account.{{ end }}</p>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 22px;">
               <tr>
                 <td style="background:#0d6b5b; border-radius:8px;">
-                  <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email_change" style="display:inline-block; padding:14px 28px; font-family:-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:16px; font-weight:bold; color:#ffffff; text-decoration:none;">Confirm new email</a>
+                  <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email_change" style="display:inline-block; padding:14px 28px; font-family:-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:16px; font-weight:bold; color:#ffffff; text-decoration:none;">{{ if .Email }}Confirm new email{{ else }}Confirm email{{ end }}</a>
                 </td>
               </tr>
             </table>
             <p style="margin:0; font-size:13px; line-height:1.6; color:#737d88;">Button not working? Copy this link into your browser:<br><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email_change" style="color:#0d6b5b; word-break:break-all;">{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&amp;type=email_change</a></p>
 
-            <p style="margin:24px 0 0; font-size:14px; line-height:1.6; color:#737d88;">If you did not ask for this change, ignore this email and contact us. Your email stays the same.</p>
+            <p style="margin:24px 0 0; font-size:14px; line-height:1.6; color:#737d88;">{{ if .Email }}If you did not ask for this change, ignore this email and contact us. Your email stays the same.{{ else }}If you did not sign up, ignore this email. Nothing happens until the button is pressed.{{ end }}</p>
           </td>
         </tr>
         <tr>

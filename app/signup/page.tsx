@@ -9,7 +9,8 @@ export default async function SignupPage(props: {
   const { next, email } = await props.searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (user) redirect(getSafeInternalPath(next) ?? "/categories");
+  // A guest (anonymous sign-in) signs up here to keep the tests they took
+  if (user && !user.is_anonymous) redirect(getSafeInternalPath(next) ?? "/categories");
 
-  return <SignupForm redirectTo={next} prefilledEmail={email} />;
+  return <SignupForm redirectTo={next} prefilledEmail={email} guest={!!user?.is_anonymous} />;
 }

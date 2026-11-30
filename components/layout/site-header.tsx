@@ -9,9 +9,11 @@ import { hidesSiteChrome } from "@/lib/chrome";
 
 interface SiteHeaderProps {
   profile: { full_name: string | null; role: string } | null;
+  // Took a mock without an account (anonymous sign-in)
+  guest?: boolean;
 }
 
-export function SiteHeader({ profile }: SiteHeaderProps) {
+export function SiteHeader({ profile, guest }: SiteHeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   if (hidesSiteChrome(pathname)) return null;
@@ -21,6 +23,11 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
     ? [
         { href: "/categories", label: "Exams" },
         isAdmin ? { href: "/dashboard/admin", label: "Admin" } : { href: "/dashboard/exams", label: "My attempts" },
+      ]
+    : guest
+    ? [
+        { href: "/categories", label: "Exams" },
+        { href: "/dashboard/exams", label: "My attempts" },
       ]
     : [
         { href: "/categories", label: "Exams" },
@@ -53,7 +60,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
           ) : (
             <>
               <Link href="/login" className="btn btn-ghost hidden sm:inline-flex">Log in</Link>
-              <Link href="/signup" className="btn btn-primary hidden sm:inline-flex">Start free mock</Link>
+              <Link href={guest ? "/signup" : "/categories"} className="btn btn-primary hidden sm:inline-flex">{guest ? "Sign up to save results" : "Start free mock"}</Link>
             </>
           )}
           <button
@@ -79,7 +86,7 @@ export function SiteHeader({ profile }: SiteHeaderProps) {
             {!profile && (
               <>
                 <Link href="/login" onClick={() => setOpen(false)} className="py-3 text-base font-medium text-ink">Log in</Link>
-                <Link href="/signup" onClick={() => setOpen(false)} className="btn btn-primary my-2">Start free mock</Link>
+                <Link href={guest ? "/signup" : "/categories"} onClick={() => setOpen(false)} className="btn btn-primary my-2">{guest ? "Sign up to save results" : "Start free mock"}</Link>
               </>
             )}
           </div>

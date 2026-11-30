@@ -4,6 +4,39 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-11-30: Guest mocks, rank estimate, free for every student
+
+Fixes from launch feedback: no account wall before the first mock, no unfinished-looking text, and clear pricing.
+
+### Added
+| File | Purpose |
+|---|---|
+| `components/exam/GuestStart.tsx` | Instructions screen for a visitor with no account; Begin signs them in as a guest (Supabase anonymous sign-in) and starts the test |
+| `supabase/migrations/20261130000100_guest_browsing.sql` | Logged-out visitors can read active, shared mocks and their question counts (not questions). Applied locally and online |
+| `content/jee-main-quick-test/` | JEE Main Quick Test: 15 original questions (4 + 1 numerical per subject), 36 min, no rank |
+| Rank tables in `content/*-full-mock-1/index.mjs` | NEET UG 2025 marks vs rank (ZyNerd, consistent with Motion), about 20.8 lakh candidates; JEE Main 2025 marks vs percentile, rank for about 14 lakh. `load-mock.mjs` loads them once per exam and checks the bands cover every score |
+| `docs/EMAIL_AND_GOOGLE_SETUP.md` step 5b | Dashboard switches for guests: anonymous sign-ins, manual linking, CAPTCHA |
+
+### Changed
+| File | Change |
+|---|---|
+| `app/mocktest/actions.ts` | `startMockAction` signs a logged-out visitor in as a guest; if that is switched off, they are sent to sign up |
+| `app/mocktest/[mockId]/page.tsx` | Logged-out visitors see the instructions (outline from the server, no questions) |
+| `app/categories`, `app/courses/[courseId]` | Open without an account; quick tests listed first; course facts describe the longest mock |
+| Signup (`app/auth/actions.ts`, `SignupForm`, signup page) | A guest who signs up keeps their attempts: the anonymous account gets the email and password, and the profile gets their details. Google links to the guest account. Copy says "Save your results" |
+| `app/auth/callback/route.ts` | A guest's confirmation link lands on My attempts with "Your results are saved" |
+| Result page | Guests see "Save this result". Estimated rank only for full-length mocks (same maximum marks as the rank table), with "from 2025 results"; otherwise "Full mocks only" |
+| Header, layout, middleware | Guests get Exams, My attempts and "Sign up to save results"; they may open login and signup |
+| Landing page, FAQ, auth side panel | "Free for every student" replaces "Free while we launch"; hero links the NEET quick test; FAQ answers "Do I need an account?" and explains the rank estimate; mentions JEE Main |
+| `NEET UG Short Mock 1` | Renamed NEET UG Quick Test (seed and both databases) |
+| `supabase/templates/email_change.html`, `config.toml` | Guest wording when there is no old email; subject "Confirm your email for Test Explorer"; anonymous sign-ins and manual linking on locally |
+
+### Removed
+| File | Why |
+|---|---|
+| `app/loading.tsx` (moved to `app/mocktest/loading.tsx`) | The site-wide loading screen put "Loading..." and A B C D into every page's HTML ahead of the content |
+| `components/layout/omr-row.tsx` | Decorative answer bubbles ("Q. Ready?") read as unfinished text |
+
 ## 2026-11-30: Full NEET UG and JEE Main mocks, numerical answers
 
 Full-length mocks for the Reddit launch. Every question is original (not copied from NTA papers, which are copyrighted) and follows the current NTA pattern and syllabus.

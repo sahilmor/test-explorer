@@ -37,7 +37,14 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
     if (!error && data.user) {
       if (type === 'recovery' || type === 'invite') return go('/update-password')
-      if (type === 'email_change') return go('/profile?notice=email-changed')
+      if (type === 'email_change') {
+        // A guest who signed up: their account is now permanent, with their attempts
+        if (data.user.user_metadata?.guest_signup) {
+          await supabase.auth.updateUser({ data: { guest_signup: null } })
+          return go(await landing(supabase, data.user.id, '/dashboard/exams', 'results-saved'))
+        }
+        return go('/profile?notice=email-changed')
+      }
       return go(await landing(supabase, data.user.id, next, 'email-confirmed'))
     }
   }

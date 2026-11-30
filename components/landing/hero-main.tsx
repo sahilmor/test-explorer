@@ -1,24 +1,26 @@
 import Image from 'next/image'
 import Link from 'next/link'
 
-export default function HeroMain({ signedIn }: { signedIn: boolean }) {
+// quickTestId: the NEET UG quick test, which anyone can start without an account
+export default function HeroMain({ quickTestId }: { quickTestId?: string }) {
   const facts = [['180', 'Questions'], ['3 h', 'Duration'], ['720', 'Max marks'], ['+4 / −1', 'Marking']]
 
   return (
     <section className="overflow-hidden border-b border-line">
       <div className="page grid items-center gap-14 py-14 sm:py-20 lg:grid-cols-[1fr_1.12fr] lg:py-24">
         <div>
-          <p className="eyebrow">NEET UG mock test series</p>
+          <p className="eyebrow">NEET UG and JEE Main mock tests</p>
           <h1 className="display mt-5 text-[2.75rem] sm:text-6xl lg:text-[4.1rem]">
-            Sit a full NEET mock <em className="font-medium text-brand">before</em> the real one.
+            Sit a full NEET or JEE Main mock <em className="font-medium text-brand">before</em> the real one.
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-ink-2">
             The same number of questions, the same timer and the same marking as exam day. Your score arrives the moment you submit, with every mark accounted for.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
-            <Link href={signedIn ? '/categories' : '/signup'} className="btn btn-primary btn-lg px-7">Start a free mock</Link>
-            <Link href="#paper" className="btn btn-secondary btn-lg">See the paper</Link>
+            <Link href="/categories" className="btn btn-primary btn-lg px-7">Start a free mock</Link>
+            {quickTestId && <Link href={`/mocktest/${quickTestId}`} className="btn btn-secondary btn-lg">Try a 20-question NEET quick test</Link>}
           </div>
+          <p className="mt-4 text-[15px] text-ink-2"><strong className="font-semibold text-ink">Free for every student.</strong> No account needed to start.</p>
 
           <div className="card-flat mt-10 max-w-lg overflow-hidden">
             <p className="border-b border-dashed border-line-strong bg-paper px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-3">NEET UG paper</p>

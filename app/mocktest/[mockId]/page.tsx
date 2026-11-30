@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import MockTestInterface from '../MockTestInterface'
+import GuestStart from '@/components/exam/GuestStart'
+import { sectionsOf } from '@/components/exam/format'
+import { getKeyedQuestions } from '@/lib/db/answer-keys'
 import { createClient } from '@/lib/supabase/server'
 import { secondsLeft } from '@/lib/timing'
 import type { Question } from '@/components/exam/types'
@@ -21,10 +24,9 @@ export default async function MockExamPage({ params }: { params: Promise<{ mockI
   const supabase = await createClient()
 
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return redirect(`/login?next=/mocktest/${mockId}`)
 
   const [{ data: profile }, { data: mock }] = await Promise.all([
-    supabase.from('profiles').select('full_name').eq('id', user.id).single(),
+    user ? supabase.from('profiles').select('full_name').eq('id', user.id).single() : Promise.resolve({ data: null }),
     supabase
       .from('mock_tests')
       .select('title, course_id, duration_minutes, total_marks, marks_correct, marks_incorrect, marks_unattempted')
@@ -32,6 +34,21 @@ export default async function MockExamPage({ params }: { params: Promise<{ mockI
       .maybeSingle(),
   ])
   if (!mock) return notFound()
+  const exam = { ...mock, total_marks: Number(mock.total_marks), marks_correct: Number(mock.marks_correct), marks_incorrect: Number(mock.marks_incorrect), marks_unattempted: Number(mock.marks_unattempted) }
+
+  // No account yet: show the instructions only. Questions stay hidden until Begin makes the visitor a guest.
+  if (!user) {
+    const outline = await getKeyedQuestions(mockId)
+    return (
+      <GuestStart
+        mockId={mockId}
+        exam={exam}
+        sections={sectionsOf(outline)}
+        questionCount={outline.length}
+        numerical={outline.some((q) => q.answer != null)}
+      />
+    )
+  }
 
   // Questions without answers or explanations; those stay on the server
   const { data: rows, error } = await supabase
@@ -70,10 +87,10 @@ export default async function MockExamPage({ params }: { params: Promise<{ mockI
 
   return (
     <MockTestInterface
-      exam={{ ...mock, total_marks: Number(mock.total_marks), marks_correct: Number(mock.marks_correct), marks_incorrect: Number(mock.marks_incorrect), marks_unattempted: Number(mock.marks_unattempted) }}
+      exam={exam}
       questions={questions}
       mockId={mockId}
-      candidate={profile?.full_name || 'Candidate'}
+      candidate={profile?.full_name || (user.is_anonymous ? 'Guest' : 'Candidate')}
       resume={attempt ? { secondsLeft: secondsLeft(attempt.started_at, attempt.duration_minutes), answers: attempt.answers, progress: attempt.progress } : null}
     />
   )

@@ -49,14 +49,14 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
   const accuracy = attempted > 0 ? Math.round((r.correct / attempted) * 100) : 0
   const timeTaken = attempt.time_taken_seconds ?? 0
 
-  const { data: prediction } = await supabase
+  // The rank table is for the real paper, so only a mock with the same maximum marks gets a rank
+  const { data: rankBands } = await supabase
     .from('exam_rank_predictions')
-    .select('approx_rank, approx_percentile')
+    .select('min_score, max_score, approx_rank, approx_percentile')
     .eq('course_id', mock.course_id)
-    .lte('min_score', score)
-    .gte('max_score', score)
-    .limit(1)
-    .maybeSingle()
+  const paperMarks = Math.max(0, ...(rankBands ?? []).map((b) => Number(b.max_score)))
+  const fullLength = paperMarks > 0 && maxMarks === paperMarks
+  const prediction = fullLength ? (rankBands ?? []).find((b) => Number(b.min_score) <= score && score <= Number(b.max_score)) : undefined
 
   // Exam strategy and the mistakes deck
   const progress = (attempt.progress ?? {}) as Progress
@@ -93,8 +93,8 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
     personal
       ? ['Still to fix', String(openCards ?? 0), 'questions in your deck']
       : prediction
-        ? ['Estimated rank', String(prediction.approx_rank), `${prediction.approx_percentile} percentile`]
-        : ['Estimated rank', 'Pending', 'needs rank data for this exam'],
+        ? ['Estimated rank', String(prediction.approx_rank), `${prediction.approx_percentile} percentile, from 2025 results`]
+        : ['Estimated rank', 'Full mocks only', paperMarks > 0 ? 'take a full-length mock to see it' : 'not available for this exam yet'],
   ]
 
   return (
@@ -124,6 +124,15 @@ export default async function ResultPage({ params }: { params: Promise<{ attempt
       </section>
 
       <div className="page -mt-14 space-y-8">
+        {user.is_anonymous && (
+          <section className="card flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-brand p-5 sm:p-6" aria-labelledby="save-heading">
+            <div className="max-w-2xl">
+              <h2 id="save-heading" className="heading text-xl">Save this result</h2>
+              <p className="mt-1 text-[15px] leading-7 text-ink-2">You took this test as a guest. Create a free account to keep it, with its answer review and your mistakes deck. Guest results are lost if you clear your browser.</p>
+            </div>
+            <Link href="/signup" className="btn btn-primary">Sign up free</Link>
+          </section>
+        )}
         <section className="card p-6 sm:p-8" aria-labelledby="flow-heading">
           <h2 id="flow-heading" className="heading text-2xl">Where your marks went</h2>
           <div className="mt-6 flex h-4 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">

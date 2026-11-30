@@ -13,6 +13,26 @@ const paper = {
     duration_minutes: 180, marks_correct: 4, marks_incorrect: -1,
   },
   pattern: { mcq: 45, numerical: 0 },
+  // Estimated rank for a full mock. NEET UG 2025 marks against all-India rank, as published by ZyNerd
+  // (zynerd.com/blogs/neet-marks-vs-rank) and consistent with Motion's 2025 rank and percentile table.
+  // About 20.8 lakh candidates appeared; the percentile shown is worked out from that.
+  ranks: {
+    candidates: 2080000,
+    byRank: [ // [lowest marks, highest marks, best rank, worst rank]
+      [686, 720, 1, 1],
+      [600, 685, 2, 1413],
+      [550, 599, 1414, 12462],
+      [500, 549, 12463, 52674],
+      [450, 499, 52777, 122739],
+      [400, 449, 122766, 211144],
+      [350, 399, 211607, 317082],
+      [300, 349, 317367, 444911],
+      [250, 299, 444917, 603608],
+      [200, 249, 603804, 803216],
+      [113, 199, 803337, 1317215],
+      [-180, 112, 1317216, 2080000],
+    ],
+  },
   subjects: { Physics, Chemistry, Botany, Zoology },
 }
 export default paper

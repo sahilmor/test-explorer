@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Exams' }
@@ -16,10 +15,10 @@ const STREAM_KEYWORDS: Record<string, string> = {
 export default async function CategoriesPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return redirect('/login?next=/categories')
 
+  // Open to everyone; a signed-in student's stream puts the matching category first
   const [{ data: profile }, { data: categories }] = await Promise.all([
-    supabase.from('profiles').select('stream').eq('id', user.id).single(),
+    user ? supabase.from('profiles').select('stream').eq('id', user.id).single() : Promise.resolve({ data: null }),
     supabase.from('categories').select('id, title, description, courses (id, title, description, is_published, mock_tests (count))').is('courses.mock_tests.owner_id', null).order('order_index'),
   ])
 
@@ -37,7 +36,7 @@ export default async function CategoriesPage() {
         <div className="page py-10 sm:py-14">
           <p className="eyebrow">Exams</p>
           <h1 className="display mt-3 text-4xl sm:text-5xl">Choose your <em className="font-medium text-brand">exam</em></h1>
-          <p className="mt-4 max-w-2xl text-lg text-ink-2">Every mock follows the exam&apos;s pattern, timing and marking, and is scored the moment you submit.</p>
+          <p className="mt-4 max-w-2xl text-lg text-ink-2">Every mock follows the exam&apos;s pattern, timing and marking, and is scored the moment you submit. Free for every student, and no account needed to start.</p>
         </div>
       </section>
 

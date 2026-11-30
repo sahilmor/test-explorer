@@ -10,11 +10,19 @@ import { after } from 'next/server'
 import { confidenceReport, timeReport, topTip } from '@/lib/strategy'
 import { sendResultWhatsApp, updateMistakeDeck } from '@/lib/db/after-submit'
 
-// Starts the clock, or returns the attempt that is already running
+// Starts the clock, or returns the attempt that is already running.
+// A visitor without an account becomes a guest (anonymous sign-in); signing up later keeps the attempt.
 export async function startMockAction(mockId: string) {
   const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { error: 'Unauthorized' }
+  let { data: { user } } = await supabase.auth.getUser()
+  if (!user) {
+    const { data, error } = await supabase.auth.signInAnonymously()
+    if (error || !data.user) {
+      console.error('Guest sign-in failed:', error?.message)
+      return { error: 'Log in or sign up to start this test.', needsAccount: true }
+    }
+    user = data.user
+  }
 
   // One open attempt per test is allowed, so a duplicate (23505) means it already exists
   const { error } = await supabase.from('exam_attempts').insert({ user_id: user.id, mock_test_id: mockId })

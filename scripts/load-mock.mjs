@@ -32,6 +32,24 @@ for (const [subject, list] of Object.entries(paper.subjects)) {
     }
   }
 }
+// Ranks as "52,777–1,22,739" (Indian grouping) and percentiles floored to two decimals, so 99.999 never shows as 100
+function rankRows({ candidates, byRank, byPercentile }) {
+  const n = (x) => Math.max(1, Math.round(x)).toLocaleString('en-IN')
+  const range = (a, b) => (a === b ? a : `${a}–${b}`)
+  const pct = (p) => (Math.floor(Math.min(p, 99.9999) * 100 + 1e-6) / 100).toFixed(2)
+  const toPct = (rank) => 100 * (1 - rank / candidates)
+  const toRank = (p) => ((100 - p) / 100) * candidates
+  return byRank
+    ? byRank.map(([min, max, best, worst]) => ({ min_score: min, max_score: max, approx_rank: range(n(best), n(worst)), approx_percentile: range(pct(toPct(worst)), pct(toPct(best))) }))
+    : byPercentile.map(([min, max, low, high]) => ({ min_score: min, max_score: max, approx_rank: range(n(toRank(high)), n(toRank(low))), approx_percentile: range(pct(low), pct(high)) }))
+}
+if (paper.ranks) {
+  const bands = paper.ranks.byRank ?? paper.ranks.byPercentile
+  const full = Object.values(paper.subjects).flat().length * paper.mock.marks_correct
+  assert.equal(Math.max(...bands.map((b) => b[1])), full, 'Rank bands must reach the full marks')
+  bands.forEach((b, i) => assert(i === 0 || b[1] === bands[i - 1][0] - 1, `Rank band ${b[0]}–${b[1]} leaves a gap`))
+  if (process.argv.includes('--check')) console.table(rankRows(paper.ranks).slice(0, 4))
+}
 for (const [subject, c] of Object.entries(counts)) console.log(`${subject.padEnd(12)} correct answers A/B/C/D: ${c.join(' / ')}`)
 if (process.argv.includes('--check')) process.exit(0)
 
@@ -43,6 +61,12 @@ const find = async (table, match) => ok(await db.from(table).select('*').match(m
 
 const category = await find('categories', { title: paper.category.title }) ?? await add('categories', paper.category)
 const course = await find('courses', { slug: paper.course.slug }) ?? await add('courses', { ...paper.course, category_id: category.id, is_published: true })
+
+// The exam's rank table, once per exam. Bands cover every possible score of the full paper.
+if (paper.ranks && !(await find('exam_rank_predictions', { course_id: course.id }))) {
+  ok(await db.from('exam_rank_predictions').insert(rankRows(paper.ranks).map((r) => ({ ...r, course_id: course.id }))))
+  console.log(`${paper.course.title}: rank table loaded`)
+}
 if (await find('mock_tests', { course_id: course.id, title: paper.mock.title })) {
   console.log(`${paper.mock.title} is already loaded`)
   process.exit(0)

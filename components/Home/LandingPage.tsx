@@ -3,9 +3,8 @@ import Link from 'next/link'
 import HeroMain from '@/components/landing/hero-main'
 import Faq from '@/components/landing/faq'
 import CategoryGrid from '../categories/category-grid'
-import OmrRow from '@/components/layout/omr-row'
 import { SectionBar } from '@/components/exam/SectionBar'
-import { createClient, getCurrentUser } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 
 const NEET_SECTIONS = ['Physics', 'Chemistry', 'Botany', 'Zoology'].map((subject, i) => ({ subject, start: i * 45, end: i * 45 + 44 }))
 
@@ -31,14 +30,14 @@ const resultPoints = [
 
 export default async function LandingPage() {
   const supabase = await createClient()
-  const [user, { data: categories }] = await Promise.all([
-    getCurrentUser(),
+  const [{ data: categories }, { data: quickTest }] = await Promise.all([
     supabase.from('categories').select('id, title, description').order('order_index'),
+    supabase.from('mock_tests').select('id').eq('title', 'NEET UG Quick Test').is('owner_id', null).eq('is_active', true).limit(1).maybeSingle(),
   ])
 
   return (
     <>
-      <HeroMain signedIn={!!user} />
+      <HeroMain quickTestId={quickTest?.id} />
 
       <section id="paper" className="scroll-mt-20 border-b border-line bg-surface" aria-labelledby="paper-heading">
         <div className="page grid gap-14 py-16 sm:py-24 lg:grid-cols-[1.2fr_1fr]">
@@ -81,7 +80,6 @@ export default async function LandingPage() {
           <div className="lg:sticky lg:top-24 lg:self-start">
             <p className="eyebrow">How it works</p>
             <h2 id="how-heading" className="display mt-4 text-4xl sm:text-5xl">One mock, start to <em className="font-medium text-brand">finish</em>.</h2>
-            <div className="mt-8"><OmrRow marked={1} label="Q. Ready?" /></div>
           </div>
           <ol>
             {steps.map(([title, text], i) => (
@@ -140,11 +138,10 @@ export default async function LandingPage() {
         <div className="card flex flex-col items-start justify-between gap-8 p-8 sm:p-12 md:flex-row md:items-center">
           <div>
             <h2 className="display text-4xl sm:text-5xl">Ready for your first mock?</h2>
-            <p className="mt-3 text-lg text-ink-2">Free while we launch. Create an account in under a minute.</p>
+            <p className="mt-3 text-lg text-ink-2">Free for every student. Start as a guest and sign up at the end to keep your result.</p>
           </div>
           <div className="flex flex-col items-start gap-5 md:items-end">
-            <Link href={user ? '/categories' : '/signup'} className="btn btn-primary btn-lg px-8">Start a free mock</Link>
-            <OmrRow marked={0} />
+            <Link href="/categories" className="btn btn-primary btn-lg px-8">Start a free mock</Link>
           </div>
         </div>
       </section>

@@ -1,9 +1,10 @@
 const faqs = [
-  { q: 'Is it free?', a: 'Yes. Mocks are free while we launch. Create an account and start any mock.' },
-  { q: 'Do mocks follow the real exam pattern?', a: 'Each mock uses the exam’s number of questions, time limit and marking. For NEET UG that is 180 questions in 3 hours, with +4 for a correct answer and −1 for a wrong one.' },
+  { q: 'Is it free?', a: 'Yes. Every mock is free for every student. There is nothing to pay and no card to enter.' },
+  { q: 'Do I need an account?', a: 'No. Start any mock as a guest. When you finish, sign up to save the result, your answer review and your mistakes deck.' },
+  { q: 'Do mocks follow the real exam pattern?', a: 'Each mock uses the exam’s number of questions, time limit and marking. For NEET UG that is 180 questions in 3 hours. For JEE Main it is 75 questions in 3 hours, 15 of them answered by typing a number. Both give +4 for a correct answer and −1 for a wrong one.' },
   { q: 'What if my internet drops or the page reloads?', a: 'Each answer is saved as you pick it, and the timer keeps running from when you started. Open the test again to carry on where you stopped.' },
   { q: 'Can I retake a mock?', a: 'Yes. Every attempt stays in My attempts with its result and full answer review.' },
-  { q: 'How is the estimated rank worked out?', a: 'From published marks-versus-rank data for the exam, where we have it. It is an estimate, not an official rank.' },
+  { q: 'How is the estimated rank worked out?', a: 'We compare your score with the 2025 results. For NEET UG we use the published table of marks against all-India rank from NEET UG 2025, when about 20.8 lakh students sat the paper, and show the rank range students with your score got. For JEE Main we use the 2025 table of marks against NTA percentile, then turn the percentile into a rank for about 14 lakh candidates. It only appears for full-length mocks, because a shorter test cannot be compared with the real paper. Treat it as a rough guide: our paper is not the real one, and ranks for the same marks move every year with difficulty and the number of candidates.' },
 ]
 
 export default function FAQ() {

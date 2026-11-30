@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound, redirect } from 'next/navigation'
+import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import CourseTabs, { type MockRow } from '@/components/Courses/CourseTabs'
 import { signed } from '@/components/exam/format'
@@ -12,7 +12,6 @@ export default async function CourseMocksPage({ params }: { params: Promise<{ co
   const { courseId } = await params
 
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return redirect(`/login?next=/courses/${courseId}`)
 
   const [{ data: course }, { data: mocks }] = await Promise.all([
     supabase.from('courses').select('title, description, categories (id, title)').eq('id', courseId).maybeSingle(),
@@ -27,11 +26,14 @@ export default async function CourseMocksPage({ params }: { params: Promise<{ co
   ])
   if (!course) return notFound()
 
-  const { data: attempts } = await supabase
-    .from('exam_attempts')
-    .select('id, mock_test_id, status, score, total_marks, completed_at')
-    .eq('user_id', user.id)
-    .in('mock_test_id', (mocks ?? []).map((m) => m.id))
+  // Open to everyone; only a signed-in student (or guest) has attempts
+  const { data: attempts } = user
+    ? await supabase
+      .from('exam_attempts')
+      .select('id, mock_test_id, status, score, total_marks, completed_at')
+      .eq('user_id', user.id)
+      .in('mock_test_id', (mocks ?? []).map((m) => m.id))
+    : { data: [] }
 
   const rows: MockRow[] = (mocks ?? []).map((m) => {
     const mine = (attempts ?? []).filter((a) => a.mock_test_id === m.id)
@@ -49,12 +51,15 @@ export default async function CourseMocksPage({ params }: { params: Promise<{ co
       latestAttemptId: latest?.id ?? null,
     }
   })
+  rows.sort((a, b) => a.questions - b.questions) // quick tests first, the easiest start
   const category = course.categories as unknown as { id: string; title: string } | null
-  const first = mocks?.[0]
+  // The facts describe the full paper, so take the longest mock rather than the quick test
+  const longest = rows.reduce<MockRow | null>((a, r) => (!a || r.questions > a.questions ? r : a), null)
+  const first = mocks?.find((m) => m.id === longest?.id)
 
   const attempted = rows.filter((r) => r.attempts > 0).length
   const facts = first ? [
-    ['Questions', String(rows[0].questions)],
+    ['Questions', String(longest?.questions ?? 0)],
     ['Duration', `${first.duration_minutes} min`],
     ['Marking', `${signed(Number(first.marks_correct))} / ${signed(Number(first.marks_incorrect))}`],
     ['Your progress', `${attempted} of ${rows.length} taken`],

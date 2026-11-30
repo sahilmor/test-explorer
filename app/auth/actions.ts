@@ -66,6 +66,22 @@ export async function signup(formData: FormData) {
 
   let userId: string | null = null;
 
+  // A guest keeps their attempts: their anonymous account gets this email and password.
+  // It becomes a normal account once they open the confirmation link (an email-change link).
+  const { data: { user: current } } = await supabase.auth.getUser()
+  if (current?.is_anonymous) {
+    const { error } = await supabase.auth.updateUser({ email, password, data: { full_name: fullName, guest_signup: true } })
+    if (error) {
+      console.error('Guest signup failed:', error.message)
+      return { error: error.message }
+    }
+    const { error: profileError } = await supabase.from('profiles')
+      .update({ full_name: fullName, phone, stream, state, city, updated_at: new Date().toISOString() })
+      .eq('id', current.id)
+    if (profileError) console.error('Guest profile update failed:', profileError.message)
+    return { confirmEmail: true, email, guest: true }
+  }
+
   try {
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -117,9 +133,9 @@ export async function signout() {
   return { success: true }
 }
 
-export async function resendConfirmation(email: string) {
+export async function resendConfirmation(email: string, guest = false) {
   const supabase = await createClient()
-  const { error } = await supabase.auth.resend({ type: 'signup', email })
+  const { error } = await supabase.auth.resend({ type: guest ? 'email_change' : 'signup', email })
   return error ? { error: error.message } : { success: true }
 }
 

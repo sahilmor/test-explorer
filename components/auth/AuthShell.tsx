@@ -1,5 +1,4 @@
 import Logo from '@/components/layout/logo'
-import OmrRow from '@/components/layout/omr-row'
 
 const points = [
   'Full-length mocks on the real exam pattern and timer',
@@ -15,8 +14,7 @@ export default function AuthShell({ title, subtitle, children, footer }: {
       <aside className="hidden flex-col justify-between bg-deep p-12 text-deep-ink lg:flex">
         <Logo onDeep />
         <div>
-          <OmrRow onDeep marked={1} label="Your answer" />
-          <p className="display mt-8 text-5xl text-deep-ink">Practise the way the exam <em className="font-medium text-marigold">feels</em>.</p>
+          <p className="display text-5xl text-deep-ink">Practise the way the exam <em className="font-medium text-marigold">feels</em>.</p>
           <ul className="mt-10 space-y-4">
             {points.map((p) => (
               <li key={p} className="flex gap-4 text-base leading-7 text-deep-ink-2">
@@ -26,7 +24,7 @@ export default function AuthShell({ title, subtitle, children, footer }: {
             ))}
           </ul>
         </div>
-        <p className="text-sm text-deep-ink-2">Free while we launch.</p>
+        <p className="text-sm text-deep-ink-2">Free for every student.</p>
       </aside>
 
       <div className="flex flex-col px-4 py-8 sm:px-8">

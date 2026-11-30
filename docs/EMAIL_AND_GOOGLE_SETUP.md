@@ -34,7 +34,7 @@ Then **Authentication > Rate Limits**: raise "emails sent per hour" (Supabase se
 | Confirm signup | Confirm your Test Explorer account | `supabase/templates/confirmation.html` |
 | Reset password | Reset your Test Explorer password | `supabase/templates/recovery.html` |
 | Magic link | Your Test Explorer login link | `supabase/templates/magic_link.html` |
-| Change email address | Confirm your new email for Test Explorer | `supabase/templates/email_change.html` |
+| Change email address | Confirm your email for Test Explorer | `supabase/templates/email_change.html` (also used when a guest signs up) |
 | Invite user | You are invited to Test Explorer | `supabase/templates/invite.html` |
 | Reauthentication | Your Test Explorer verification code | `supabase/templates/reauthentication.html` |
 
@@ -61,6 +61,17 @@ Google Cloud Console (console.cloud.google.com):
 Supabase > **Authentication > Sign In / Providers > Google**: enable, paste Client ID and Client secret, save.
 
 Until Google is enabled, the "Continue with Google" button shows a toast and stays on the page.
+
+## 5b. Guest mocks (no account needed to start)
+
+Supabase dashboard, **Authentication → Sign In / Providers**:
+1. Turn on **Allow anonymous sign-ins**. A visitor who presses Begin on a mock becomes a guest.
+2. Turn on **Allow manual linking**. A guest can then save results with Google.
+3. Optional but recommended: turn on CAPTCHA (Authentication → Attack Protection), since anyone can create a guest.
+
+Until step 1 is on, Begin sends logged-out visitors to sign up instead.
+
+A guest who signs up keeps their tests: their anonymous account gets the email and password, and the **Change email address** email (step 3) asks them to confirm. Paste the latest `email_change.html` so that email reads correctly for guests.
 
 ## How it fits together
 

@@ -4,7 +4,7 @@ const ID = '[^/]+'
 const PUBLIC = [
   '/', '/about', '/contact', '/privacy', '/terms', '/cookie-policy',
   '/login', '/signup', '/forgot-password', '/auth/callback',
-  // These pages send logged-out visitors to login themselves
+  // Open to everyone. Pressing Begin on a mock makes a logged-out visitor a guest (anonymous sign-in)
   '/categories', `/categories/${ID}`, '/courses', `/courses/${ID}`, `/mocktest/(?!attempt$)${ID}`,
   // Vercel Cron; the route itself requires CRON_SECRET
   '/api/cron/weekly-report',
