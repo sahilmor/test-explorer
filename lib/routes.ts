@@ -6,8 +6,8 @@ const PUBLIC = [
   '/login', '/signup', '/forgot-password', '/auth/callback',
   // Open to everyone. Pressing Begin on a mock makes a logged-out visitor a guest (anonymous sign-in)
   '/categories', `/categories/${ID}`, '/courses', `/courses/${ID}`, `/mocktest/(?!attempt$)${ID}`,
-  // Vercel Cron; the route itself requires CRON_SECRET
-  '/api/cron/weekly-report',
+  // Vercel Cron; the routes check CRON_SECRET
+  '/api/cron/weekly-report', '/api/cron/keep-awake',
 ]
 
 const SIGNED_IN = [

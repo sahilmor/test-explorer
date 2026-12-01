@@ -1,4 +1,7 @@
 {
   "regions": ["icn1"],
-  "crons": [{ "path": "/api/cron/weekly-report", "schedule": "30 12 * * 0" }]
+  "crons": [
+    { "path": "/api/cron/weekly-report", "schedule": "30 12 * * 0" },
+    { "path": "/api/cron/keep-awake", "schedule": "0 3 * * *" }
+  ]
 }

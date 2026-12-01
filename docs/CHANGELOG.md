@@ -4,6 +4,19 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-12-01: Daily job keeps Supabase awake
+
+### Added
+| File | Purpose |
+|---|---|
+| `app/api/cron/keep-awake/route.ts` | Reads one category row so the free Supabase project never goes a week without activity (it pauses after 7 idle days). Checks `CRON_SECRET` when it is set |
+
+### Changed
+| File | Change |
+|---|---|
+| `vercel.json` | Second cron: `/api/cron/keep-awake` every day at 03:00 UTC (8:30 AM India) |
+| `lib/routes.ts` | Allows `/api/cron/keep-awake` |
+
 ## 2026-11-30: Product Hunt badge on the home page
 
 ### Changed
