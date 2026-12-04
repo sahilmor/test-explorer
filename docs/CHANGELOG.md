@@ -4,6 +4,14 @@ Every addition, change and removal is logged here, newest first.
 
 `T/` means `app/courses/[courseId]/subjects/[subjectId]/test/`.
 
+## 2026-12-04: README for GitHub
+
+### Added
+| File | Purpose |
+|---|---|
+| `README.md` | What Test Explorer is, the real screenshots, how it works, local setup, adding a mock, checks |
+| `docs/assets/logo.png` | The brand mark (copy of the favicon) for the README header |
+
 ## 2026-12-01: Daily job keeps Supabase awake
 
 ### Added
